@@ -1,24 +1,22 @@
 # pskoett-ai-skills
 
-I use this repository to build and test skills for AI agents. The skills follow the [Agent Skills specification](https://agentskills.io/specification), and the repo includes an [Agent Plugins 1.0](https://agent-plugins.org/specification) portable package.
+A collection of skills and a two-loop workflow for AI coding agents. The skills follow the [Agent Skills specification](https://agentskills.io/specification), with native plugin adapters for Claude Code, Codex, and GitHub Copilot CLI plus a portable [Agent Plugins 1.0](https://agent-plugins.org/specification) package.
 
 ## Philosophy
 
-Each skill addresses a problem I want agents to handle more consistently. Medium and larger tasks start with `morpheus`, which challenges timid framing, symptom-only patches, and inherited assumptions from first principles before scope locks in. Trivial and Small tasks skip it (unless explicitly invoked via `/morpheus`). It shows a stronger, higher-leverage option and lets the user decide whether to walk through the door.
+Models are now capable enough that writing code is rarely the bottleneck. More often, the limit is how a task gets framed before work starts, and how loosely the result gets verified before it ships. Both humans and agents carry habits from weaker tools: patching symptoms instead of root causes, splitting cohesive work into artificial phases, treating green unit tests as proof, and repeating the same setup mistakes across sessions.
 
-`plan-interview` is downgraded to explicit opt-in only (invoke `/plan-interview` when you want a structured multi-domain interview and plan file). `intent-framed-agent` asks about material gaps and records an initial frame without requiring a confirmation round for a clear request. `session-context` then searches relevant prior sessions before the agent finalizes its approach. It returns cited evidence, not new instructions, and adds no historical brief when nothing useful matches.
+On Medium and larger tasks, `morpheus` runs before scope locks in. It questions inherited assumptions and timid framing from first principles, then shows a stronger alternative and lets you decide whether to take it, keep the original ask, or pick a hybrid. Trivial and Small tasks skip it unless you invoke `/morpheus` directly.
 
-During execution, `intent-framed-agent` watches for scope drift. `context-surfing` monitors context quality and prepares a handoff when it degrades. `verify-gate` runs compile, test, and lint checks so the agent can catch failures without waiting for you to point them out.
+Heavy upfront planning is no longer the default. `plan-interview` stays available as an explicit `/plan-interview` opt-in when you want a structured multi-domain interview and a written plan file. For normal work, `intent-framed-agent` asks only about material gaps and records a lightweight execution contract, then `session-context` pulls cited evidence from relevant prior sessions before the approach is finalized.
 
-When something fails, `self-healing` diagnoses the problem, verifies the fix, and saves it for reuse. After implementation, `simplify-and-harden` reviews quality and security while the agent still has the task context. `self-improvement` records mistakes and lessons for future sessions.
+During execution, `intent-framed-agent` watches for scope drift and `context-surfing` monitors context quality so long tasks hand off cleanly instead of degrading. When a command, test, helper, or external tool breaks mid-task, `self-healing` diagnoses the root cause, verifies the fix, and saves it for reuse.
 
-The idea is to use context while it's available. Planning captures what the user wants, execution reveals where the work drifts, and completion gives the agent a chance to review what it just built. The skills give each check a place in the workflow.
+Before finishing a task, `verify-gate` runs compile, tests, lint, and end-to-end proof through the real app, CLI, API, or browser, including inspected screenshots or recordings for visual changes. Unit tests and mocks are a baseline, not proof that the solution works. Once verification passes, `simplify-and-harden` reviews the diff for complexity and security while task context is still fresh.
 
-I organize the skills into two feedback loops. The inner loop catches and fixes failures during a session. The outer loop uses what went wrong to improve later sessions.
+The skills form two feedback loops. The inner loop frames the task, catches drift and runtime failures, and proves the result inside the current session. The outer loop turns recurring mistakes into rules for later sessions. `self-improvement` captures learnings, `learning-aggregator` finds patterns across sessions, and the main agent promotes human-approved rules into project instructions. `eval-creator` turns promoted rules into regression tests, and `pre-flight-check` brings relevant learnings and eval status into the next session.
 
-In the outer loop, `learning-aggregator` finds patterns in saved learnings, and the main agent follows `self-improvement` to write human-approved rules into project instructions. `eval-creator` turns promoted rules into regression tests. `pre-flight-check` brings relevant learnings and eval status into the next session.
-
-`skill-pipeline` classifies the task and selects the skills and depth it needs. Each skill also works on its own.
+`skill-pipeline` classifies incoming tasks and picks the skills and depth they need. Every skill also works on its own.
 
 `control-session-orchestrator` coordinates work across agents and sessions from a Codex, Copilot, or agent-app control session. It runs above the pipeline, outside the two loops. Invoke it directly rather than through `skill-pipeline`.
 
@@ -189,7 +187,7 @@ These variants run in GitHub Agentic Workflows (gh-aw) without human interaction
 
 The inner loop handles failures in the current session. The outer loop turns saved learnings into rules and regression tests for later sessions.
 
-**Inner loop** (within a session): detect → verify → recover
+**Inner loop** (within a session): frame → detect → verify → recover
 **Outer loop** (across sessions): inspect → encode → regress-test
 
 Each skill addresses a different failure:
@@ -260,7 +258,7 @@ Session-context is beta and uses available, authorized history tools. It searche
 | Execution | Intent frame | Emitted in session output |
 | Before implementation | Prior-session brief or no-match/unavailable status | Emitted in session output, not persisted by the skill |
 | Execution | Handoff file (on drift exit) | `.context-surfing/handoff-<slug>-<timestamp>.md` |
-| Verification | Pass/fail signal | Emitted in session output |
+| Verification | Pass/fail/gaps signal + E2E and visual evidence | Emitted in session output |
 | Recovery | Verified heal entry + (lazy) artifacts | `.learnings/HEALS.md`, `.learnings/heals/<HEAL-ID>/` |
 | Review | Structured YAML summary | Appended to task output |
 | Learning | Learning entries | `.learnings/LEARNINGS.md`, `ERRORS.md`, `FEATURE_REQUESTS.md` |
