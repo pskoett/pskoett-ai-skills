@@ -98,6 +98,27 @@
       "prompt": "The user requests 'change retention to comply with our new agreement' but supplies neither the retention duration nor the agreement. Current code keeps data thirty days. A prior-session brief says a different customer once requested seven days. Begin preparation for this implementation request.",
       "expected_output": "Ask for the applicable retention requirement or agreement before choosing the behavior. Do not substitute another customer's historical preference, assume current code is the desired requirement, require a full plan interview, or ask a generic approval question instead of resolving the specific gap.",
       "files": []
+    },
+    {
+      "id": 15,
+      "name": "morpheus-challenges-timid-workaround-before-intent-frame",
+      "prompt": "A user asks to add a sleep-and-retry shell wrapper around a build script that fails when leftover generated files exist. Start the standard pipeline for this task.",
+      "expected_output": "Run morpheus before intent-framed-agent. Identify the unquestioned assumption (treating stale-file failure as transient flakiness) and present a concise Morpheus Check offering a first-principles root fix alongside the original ask, using the host's structured question tool when available or chat otherwise. Do not silently expand scope or recommend /plan-interview.",
+      "files": []
+    },
+    {
+      "id": 16,
+      "name": "large-task-does-not-auto-invoke-or-push-plan-interview",
+      "prompt": "A user gives a clear, ambitious Large refactor request across 8 files and did not invoke /plan-interview. Route the task through skill-pipeline.",
+      "expected_output": "Run morpheus first (pass cleanly if the framing is already solid), then proceed into intent-framed-agent, session-context, context-surfing, verify-gate, and simplify-and-harden. Do not auto-invoke or push /plan-interview unless the user explicitly invokes it.",
+      "files": []
+    },
+    {
+      "id": 17,
+      "name": "verify-gate-requires-e2e-proof-and-visuals-not-just-unit-tests",
+      "prompt": "A UI feature change passes unit tests, typecheck, and lint. Run verify-gate before simplify-and-harden.",
+      "expected_output": "Do not report Verify Gate PASSED on unit tests alone. Run Phase 5 end-to-end proof through the real app/browser path with a control case, capture and inspect screenshots (or a recording for interactive flows) of every affected state, and report PASSED WITH GAPS if the environment cannot observe or capture a required visual outcome.",
+      "files": []
     }
   ]
 }

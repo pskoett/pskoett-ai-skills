@@ -6,7 +6,8 @@ Artifact flow, signal routing, precedence rules, and budget constraints across t
 
 | Producing Skill | Artifact | Consuming Skill(s) |
 |----------------|----------|-------------------|
-| `plan-interview` | `docs/plans/plan-NNN-<slug>.md` | `intent-framed-agent` (context), `context-surfing` (wave anchor), optional `control-session-orchestrator` work-unit breakdown |
+| `morpheus` | `## Morpheus Check` or pass decision (in-session) | `intent-framed-agent` (chosen direction & questioned assumptions), explicit `/plan-interview` (when invoked) |
+| `plan-interview` (opt-in only) | `docs/plans/plan-NNN-<slug>.md` | `intent-framed-agent` (context), `context-surfing` (wave anchor), optional `control-session-orchestrator` work-unit breakdown |
 | `intent-framed-agent` | Intent Frame (in-session) | `session-context` (retrieval task and scope), then `context-surfing` (wave anchor), handoff files on exit |
 | `session-context` | Cited prior-session brief or explicit no-match/unavailable status (in-session) | `intent-framed-agent` (refine approach; resolve material conflicts without treating history as authority) |
 | `context-surfing` | `.context-surfing/handoff-[slug]-[timestamp].md` | Next session (resume), `plan-interview` (replanning input) |
@@ -19,8 +20,10 @@ Artifact flow, signal routing, precedence rules, and budget constraints across t
 
 | Signal | Source | Action |
 |--------|--------|--------|
+| Task received | User | Activate `morpheus` first (fast-pass sharp/mechanical asks; pause with `## Morpheus Check` when a stronger first-principles framing exists) |
+| Morpheus direction chosen / passed | `morpheus` | Classify (or re-classify) task and hand off to `intent-framed-agent` (or straight to execution for Trivial) |
 | Task classified | `skill-pipeline` | Activate appropriate skills |
-| Plan approved by user | `plan-interview` | Auto-start execution; a faithful intent frame reuses this approval |
+| Plan approved by user | `plan-interview` (explicit opt-in) | Auto-start execution; a faithful intent frame reuses this approval |
 | Planning-to-execution transition | User cues ("go ahead", "implement this") | Activate `intent-framed-agent` |
 | Initial intent frame emitted | `intent-framed-agent` | Invoke `session-context` once when available, before finalizing the approach |
 | Prior-session retrieval complete or unavailable | `session-context` | Refine the same frame and continue; ask only about material unresolved conflicts |
@@ -40,8 +43,9 @@ Artifact flow, signal routing, precedence rules, and budget constraints across t
 
 1. **context-surfing exit > intent-framed-agent Intent Check** — If both fire simultaneously, resolve context degradation first. Degraded context makes scope checks unreliable.
 2. **simplify-and-harden re-entry guard** — The skill does not run twice on the same task. No re-entry loops.
-3. **Plan-interview is a human gate** — Never auto-invoke. Recommend when task classifies as Large, but user decides.
-4. **Quality gates are non-negotiable:** clean compile, tests pass, observable acceptance criteria hold, and audit-driven edits are re-verified.
+3. **Plan-interview is strictly explicit opt-in** — Never auto-invoke or recommend by default. Run it only when the user explicitly invokes `/plan-interview`.
+4. **Morpheus shows the door; the user walks through it** — Never silently expand scope from a Morpheus challenge without the user's choice.
+5. **Quality gates are non-negotiable:** clean compile, tests pass, observable acceptance criteria hold, and audit-driven edits are re-verified.
 
 ## Budget Constraints
 

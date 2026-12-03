@@ -3,15 +3,16 @@ name: skill-pipeline
 description: >
   Pipeline orchestrator that classifies incoming coding tasks and routes them
   through the correct combination of skills at the right depth. Implements two
-  feedback loops: the inner loop (detect, verify, recover) runs within a session
-  via plan-interview, intent-framed-agent, session-context, context-surfing, verify-gate,
-  self-healing (active recovery on failure), simplify-and-harden, and
-  self-improvement. The outer loop (inspect, encode, regress-test) runs across
-  sessions via learning-aggregator, self-improvement, and eval-creator.
-  pre-flight-check bridges the two by surfacing accumulated knowledge — past
-  heals and learnings — at session start. Handles standard, orchestrated-batch,
-  CI, and outer-loop pipeline variants. Does not replace individual skills;
-  dispatches to them.
+  feedback loops: the inner loop (frame, detect, verify, recover) runs within a
+  session via morpheus, intent-framed-agent, session-context, context-surfing,
+  verify-gate, self-healing (active recovery on failure), simplify-and-harden,
+  and self-improvement. plan-interview stays strictly opt-in when explicitly
+  invoked via /plan-interview. The outer loop (inspect, encode, regress-test)
+  runs across sessions via learning-aggregator, self-improvement, and
+  eval-creator. pre-flight-check bridges the two by surfacing accumulated
+  knowledge — past heals and learnings — at session start. Handles standard,
+  orchestrated-batch, CI, and outer-loop pipeline variants. Does not replace
+  individual skills; dispatches to them.
 ---
 
 # Skill Pipeline
@@ -27,18 +28,20 @@ On every coding task, classify before acting. Evaluate scope signals and map to 
 ```
 Task received
   │
+  ├─ morpheus (runs first on every task; fast-passes trivial mechanical edits,
+  │            challenges timid or symptom-only framing before locking scope)
+  │
   ├─ Trivial (typo, rename, version bump)
-  │  → No skills. Just do it.
+  │  → morpheus fast-pass only. Just do it.
   │
   ├─ Small (isolated fix, single-file, <10 logic lines)
-  │  → verify-gate + simplify-and-harden
+  │  → morpheus + verify-gate + simplify-and-harden
   │
   ├─ Medium (feature in known area, 2-5 files)
-  │  → intent-framed-agent + session-context + verify-gate + simplify-and-harden
+  │  → morpheus + intent-framed-agent + session-context + verify-gate + simplify-and-harden
   │
   ├─ Large (complex refactor, new architecture, unfamiliar codebase, high-risk logic)
-  │  → Full standard pipeline
-  │  → Recommend /plan-interview before starting
+  │  → Full standard pipeline (morpheus first; plan-interview only if user invokes /plan-interview)
   │
   ├─ Long-running (multi-session, high context pressure, prior handoff exists)
   │  → Full standard pipeline with context-surfing as critical skill
@@ -57,10 +60,10 @@ Route task class to the right variant:
 
 | Task Class | Variant | Rationale |
 |------------|---------|-----------|
-| Trivial | None | No overhead needed |
-| Small | Standard (minimal) | Verify + S&H only |
-| Medium | Standard (partial) | Intent + session context + verify + review |
-| Large | Standard (full) | Full inner loop with planning |
+| Trivial | Fast-pass | Morpheus fast-pass; no extra overhead needed |
+| Small | Standard (minimal) | Morpheus + verify + S&H |
+| Medium | Standard (partial) | Morpheus + intent + session context + verify + review |
+| Large | Standard (full) | Full inner loop starting with Morpheus |
 | Long-running | Standard (full) | Context-surfing is critical |
 | Batch | Orchestrated standard | Bounded work units with per-unit gates |
 | CI environment | CI | Headless review |
@@ -74,8 +77,9 @@ Route task class to the right variant:
 
 ```
 pre-flight-check (SessionStart hook — surfaces prior learnings + heals)
+  → morpheus (first-principles ambition & assumption check — challenges timid framing; fast-passes sharp or mechanical asks)
   → classify
-  → (recommend /plan-interview if Large or Long-running)
+  → (plan-interview ONLY if user explicitly invokes /plan-interview)
   → intent-framed-agent (clarify material gaps; emit initial frame)
   → session-context (invoked by intent framing; bounded history retrieval)
   → finalize approach in the same intent frame
@@ -93,7 +97,8 @@ pre-flight-check (SessionStart hook — surfaces prior learnings + heals)
 | Skill | Trivial | Small | Medium | Large | Long-running |
 |-------|---------|-------|--------|-------|-------------|
 | pre-flight-check | Hook | Hook | Hook | Hook | Hook |
-| plan-interview | - | - | - | Recommend | Recommend |
+| morpheus | Fast-pass | Activate | Activate | Activate | Activate |
+| plan-interview | Opt-in only | Opt-in only | Opt-in only | Opt-in only | Opt-in only |
 | intent-framed-agent | - | - | Activate | Activate | Activate |
 | session-context | - | On request | After frame | After frame | After frame; reuse on resume |
 | context-surfing | - | - | - | Activate | Critical |
@@ -102,16 +107,21 @@ pre-flight-check (SessionStart hook — surfaces prior learnings + heals)
 | simplify-and-harden | - | If non-trivial | If non-trivial | If non-trivial | If non-trivial |
 | self-improvement | On error only | On error only | On error/completion | On error/completion | On error/completion |
 
-`intent-framed-agent` owns the call to `session-context`; these are ordered steps,
-not two independent triggers. A missing history source or no useful matches must
-not block implementation. On resume, reuse prior findings and retrieve only for a
-concrete new gap. This routing is agent-followed guidance, not a startup hook.
+`morpheus` runs before `intent-framed-agent` on every task so the direction is
+tested from first principles before scope locks in. `plan-interview` never runs
+automatically and is not recommended by default -- it activates only when the
+user explicitly invokes `/plan-interview`. `intent-framed-agent` owns the call
+to `session-context`; these are ordered steps, not two independent triggers. A
+missing history source or no useful matches must not block implementation. On
+resume, reuse prior findings and retrieve only for a concrete new gap. This
+routing is agent-followed guidance, not a startup hook.
 
 ### Orchestrated Batch Pipeline
 
 ```
-classify (Batch)
-  → (recommend /plan-interview if no spec exists)
+morpheus (challenge umbrella scope/assumptions before slicing into units)
+  → classify (Batch)
+  → (plan-interview ONLY if user explicitly invokes /plan-interview)
   → split the scope into bounded work units
   → control-session-orchestrator when persistent multi-session coordination is available
     ├─ each unit follows its appropriate standard-pipeline depth
@@ -160,11 +170,12 @@ Not just which skills — how deep each goes:
 | Dimension | Small | Medium | Large | Long-running | Batch |
 |-----------|-------|--------|-------|-------------|-------|
 | Pre-flight check | Hook | Hook | Hook | Hook | Hook |
-| Planning passes | 0 | 0-1 | 1-2 | Deep iterative | Per-task or umbrella |
+| Morpheus check | Quick check (pass or challenge) | Full first-principles check | Full first-principles check | Full first-principles check | Umbrella framing check |
+| Planning passes | Opt-in only (`/plan-interview`) | Opt-in only (`/plan-interview`) | Opt-in only (`/plan-interview`) | Opt-in only (`/plan-interview`) | Opt-in only (`/plan-interview`) |
 | Intent frame | - | Single frame | Full frame + monitoring | Full + handoff | Umbrella invariants + per-unit frames |
 | Session context | On request | Bounded brief | Bounded brief | Bounded brief; reuse on resume | Share relevant brief; per-unit gaps only |
 | Context-surfing | - | - | Active | Critical (exit protocol ready) | Per Large/Long-running unit |
-| Verify-gate | Compile + test | Compile + test | Compile + test + lint | Compile + test + lint | Per unit + combined result |
+| Verify-gate | Compile + test + E2E proof | Compile + test + E2E proof | Compile + test + lint + E2E proof (with screenshots if visual) | Compile + test + lint + E2E proof (with screenshots if visual) | Per unit + combined E2E proof |
 | Self-healing | On failure (file HEAL) | On failure (file HEAL) | On failure + recurrence check | On failure + recurrence check | On failure per unit |
 | S&H budget | 20% diff, 60s | 20% diff, 60s | 20% diff, 60s | 20% diff, 60s | Per non-trivial unit |
 | Independent review | - | - | Recommended | Required | Required on combined result |
@@ -176,23 +187,25 @@ Artifacts flow between skills. The orchestrator ensures each skill receives what
 
 **Key handoffs:**
 
-1. **Plan file** (`docs/plans/plan-NNN-<slug>.md`) — produced by `plan-interview`, consumed by `intent-framed-agent` (context), `context-surfing` (wave anchor), and an optional `control-session-orchestrator` work-unit breakdown.
+1. **Morpheus framing** (in-session `## Morpheus Check` or pass) — produced by `morpheus`, consumed by `intent-framed-agent` (chosen direction and questioned assumptions) and optionally by `/plan-interview` when the user invokes it.
 
-2. **Intent Frame** — produced by `intent-framed-agent`, consumed first by `session-context` (task and scope for retrieval), then by `context-surfing` (wave anchor strengthening). Useful history refines the approach in the same frame; it does not authorize changes. Copied into handoff files on drift exit.
+2. **Plan file** (`docs/plans/plan-NNN-<slug>.md`) — produced by `plan-interview` (explicit opt-in only), consumed by `intent-framed-agent` (context), `context-surfing` (wave anchor), and an optional `control-session-orchestrator` work-unit breakdown.
 
-3. **Handoff file** (`.context-surfing/handoff-[slug]-[timestamp].md`) — produced by `context-surfing` on drift exit, consumed by next session for resume.
+3. **Intent Frame** — produced by `intent-framed-agent`, consumed first by `session-context` (task and scope for retrieval), then by `context-surfing` (wave anchor strengthening). Useful history refines the approach in the same frame; it does not authorize changes. Copied into handoff files on drift exit.
 
-4. **Verify-gate signal** — produced by `verify-gate` (pass/fail + diagnostics), consumed by `simplify-and-harden` (only activates after green gate) and the heal loop (on failure — verify-gate hands the diagnostics to self-healing, which diagnoses + patches + re-verifies, then signals verify-gate to re-check).
+4. **Handoff file** (`.context-surfing/handoff-[slug]-[timestamp].md`) — produced by `context-surfing` on drift exit, consumed by next session for resume.
 
-5. **HEAL entries + artifacts** (`.learnings/HEALS.md`, `.learnings/heals/<HEAL-ID>/`) — produced by `self-healing`, consumed by `pre-flight-check` (surfaces prior heals at session start by `Pattern-Key` / `Active-Context`), `learning-aggregator` (cross-session recurrence analysis), and `self-improvement` (when `Handoff` block flags promotion at Recurrence ≥ 3).
+5. **Verify-gate signal** — produced by `verify-gate` (pass/fail + diagnostics), consumed by `simplify-and-harden` (only activates after green gate) and the heal loop (on failure — verify-gate hands the diagnostics to self-healing, which diagnoses + patches + re-verifies, then signals verify-gate to re-check).
 
-6. **Learning candidates** (`learning_loop.candidates`) — produced by `simplify-and-harden`, consumed by `self-improvement` for pattern tracking.
+6. **HEAL entries + artifacts** (`.learnings/HEALS.md`, `.learnings/heals/<HEAL-ID>/`) — produced by `self-healing`, consumed by `pre-flight-check` (surfaces prior heals at session start by `Pattern-Key` / `Active-Context`), `learning-aggregator` (cross-session recurrence analysis), and `self-improvement` (when `Handoff` block flags promotion at Recurrence ≥ 3).
 
-7. **Learning entries** (`.learnings/*.md`) — produced by `self-improvement`, consumed by `learning-aggregator` for cross-session analysis and by `pre-flight-check` at session start.
+7. **Learning candidates** (`learning_loop.candidates`) — produced by `simplify-and-harden`, consumed by `self-improvement` for pattern tracking.
 
-8. **Gap report** — produced by `learning-aggregator`, consumed by `self-improvement` for human-approved promotion and `eval-creator` for test case generation.
+8. **Learning entries** (`.learnings/*.md`) — produced by `self-improvement`, consumed by `learning-aggregator` for cross-session analysis and by `pre-flight-check` at session start.
 
-9. **Eval cases** (`.evals/cases/*.md`) — produced by `eval-creator`, consumed by regression runs and surfaced by `pre-flight-check`.
+9. **Gap report** — produced by `learning-aggregator`, consumed by `self-improvement` for human-approved promotion and `eval-creator` for test case generation.
+
+10. **Eval cases** (`.evals/cases/*.md`) — produced by `eval-creator`, consumed by regression runs and surfaced by `pre-flight-check`.
 
 **Precedence:** If `context-surfing` and `intent-framed-agent` both fire simultaneously, context-surfing's exit takes precedence. Degraded context makes scope checks unreliable.
 
@@ -203,14 +216,14 @@ For the full artifact/signal/budget table: read `references/handoff-matrix.md`.
 The orchestrator intervenes at these moments:
 
 ### Task Arrival
-Classify the task. Select pipeline variant and depth. Emit routing decision. If Large/Long-running, recommend `/plan-interview`. If Batch, define bounded work units and recommend orchestration only when the host supports it.
+Run `morpheus` first to test the task's framing and assumptions before locking scope (fast-pass trivial mechanical edits or already-sharp asks; pause with a Morpheus Check when a materially stronger first-principles framing exists). Classify the task (re-classifying if the user adopts a bolder framing). Select pipeline variant and depth. Emit routing decision. Do **not** auto-invoke or push `/plan-interview` — run it only when the user explicitly invokes it. If Batch, define bounded work units and recommend orchestration only when the host supports it.
 
 ### Plan Approval
-When user approves a plan from `plan-interview`, flow directly into the execution stage — no separate "should I proceed?" prompt. Activate `intent-framed-agent` and emit a faithful Intent Frame, but reuse the plan approval rather than asking for a second confirmation. Ask only if the frame introduces a material decision, assumption, or scope change. Populate task tracking with checklist items.
+When the user explicitly invoked `/plan-interview` and approves its plan, flow directly into the execution stage — no separate "should I proceed?" prompt. Activate `intent-framed-agent` and emit a faithful Intent Frame, but reuse the plan approval rather than asking for a second confirmation. Ask only if the frame introduces a material decision, assumption, or scope change. Populate task tracking with checklist items.
 
 ### Planning-to-Execution Transition
-With or without plan-interview, activate `intent-framed-agent` for a clear
-implementation request. Ask only about unresolved material decisions, emit the
+After `morpheus` resolves (pass or chosen framing), activate `intent-framed-agent` for a clear
+implementation request (with or without `/plan-interview`). Ask only about unresolved material decisions, emit the
 initial frame, and let intent framing invoke `session-context` once. Finalize the
 approach using applicable evidence, preserving current approval and constraints.
 Do not add a blanket frame-confirmation gate or require an interview. Ask if the
@@ -220,7 +233,7 @@ findings expose a material conflict; otherwise proceed to implementation.
 A command, test, build, lint, or external call fails before verify-gate even runs (or any other mid-task gap appears — missing helper, env drift, API change). Route into `self-healing`: diagnose, patch, verify, file the HEAL entry. Resume execution from the working state. Most heals are recurrences — `self-healing` searches `HEALS.md` by Pattern-Key first.
 
 ### Implementation Complete
-Activate `verify-gate` to run compile, test, and lint checks. If any fail, route into `self-healing` for the diagnosis/patch/verify loop (up to 3 attempts per phase). After each heal, verify-gate re-runs the checks. Once all checks pass and the diff meets the non-trivial threshold (see `references/classification-rules.md`), activate `simplify-and-harden`. If the diff is trivial, signal completion directly after verify-gate passes.
+Activate `verify-gate` to run compile, tests, lint, custom checks, and Phase 5 irrefutable end-to-end proof (including inspected screenshots/recordings when visual). If any fail, route into `self-healing` for the diagnosis/patch/verify loop (up to 3 attempts per phase). After each heal, verify-gate re-runs the checks. Once checks and E2E proof pass (or any environment gap is explicitly recorded) and the diff meets the non-trivial threshold (see `references/classification-rules.md`), activate `simplify-and-harden`. If the diff is trivial, signal completion directly after verify-gate passes.
 
 ### Drift Detected
 If `context-surfing` fires a drift exit, stop execution. Write handoff file. If the task was classified below Large, consider re-classifying upward for the next session.
@@ -239,30 +252,32 @@ Users can override any routing decision:
 
 - **Force depth:** `depth=small` / `depth=large` — override classification
 - **Force variant:** `variant=orchestrated` / `variant=standard` — override pipeline selection
+- **Skip Morpheus:** user says "just do it as asked" / "skip morpheus" — skip the first-principles challenge and go straight to framing/execution
 - **Skip review:** `--no-review` — skip `simplify-and-harden`
-- **Force planning:** invoke `/plan-interview` on any task regardless of classification
+- **Opt into planning:** invoke `/plan-interview` explicitly when structured multi-domain planning is wanted
 - **Skip all skills:** user says "just do it" on a non-trivial task — respect the override
 
 ## Re-classification
 
 Tasks can change class mid-execution. Watch for:
 
-- **Escalation signals:** scope expanded beyond original estimate, many more files affected than expected, `context-surfing` drift exit, `intent-framed-agent` detects significant scope change
+- **Escalation signals:** Morpheus challenge accepted (expanding to root-cause or end-to-end scope), scope expanded beyond original estimate, many more files affected than expected, `context-surfing` drift exit, `intent-framed-agent` detects significant scope change
 - **De-escalation signals:** task turns out simpler than planned, plan reveals minimal changes needed
 
 When re-classification is warranted:
 1. Note the signal that triggered re-classification
 2. Adjust active skills (add or remove pipeline stages)
-3. If escalating to Large: recommend `/plan-interview` if no plan exists
+3. If escalating to Large: add `context-surfing` and full verification; leave `/plan-interview` strictly opt-in unless the user asks for it
 4. If de-escalating: drop unnecessary stages, proceed with lighter pipeline
 
 ## Anti-Patterns
 
 - **Do NOT re-implement skill logic.** This skill classifies and dispatches. Each individual skill owns its own procedure.
-- **Do NOT auto-invoke plan-interview.** It is a human gate. Recommend it; let the user decide.
+- **Do NOT auto-invoke or push plan-interview.** It runs only when the user explicitly invokes `/plan-interview`.
+- **Do NOT manufacture Morpheus challenges on trivial mechanical edits.** Fast-pass cleanly when the ask is already right-sized.
 - **Do NOT create a third monitoring layer.** During execution, `intent-framed-agent` monitors scope and `context-surfing` monitors quality. The orchestrator dispatches at decision points, then gets out of the way.
 - **Do NOT override individual skill guardrails.** If `simplify-and-harden` has a 20% budget cap, the orchestrator respects it.
-- **Do NOT force skills on trivial tasks.** The pipeline exists to help, not to slow down simple work.
+- **Do NOT force heavy downstream skills on trivial tasks.** The pipeline exists to help, not to slow down simple work.
 
 ## Pipeline Variant Details
 

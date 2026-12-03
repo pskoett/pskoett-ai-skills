@@ -23,6 +23,10 @@
       "argument-hint": "[--since YYYY-MM-DD] [--min-recurrence N] [--area AREA]"
     },
     "learning-aggregator-ci": {},
+    "morpheus": {
+      "user-invocable": true,
+      "argument-hint": "[problem or proposal]"
+    },
     "plan-interview": {},
     "pre-flight-check": {
       "hooks": {
@@ -46,6 +50,7 @@
   "installed": [
     "context-surfing",
     "intent-framed-agent",
+    "morpheus",
     "plan-interview",
     "self-improvement",
     "simplify-and-harden"

@@ -1,5 +1,17 @@
 # Changelog
 
+## 2.9.0 - 2026-12-03
+
+### Added
+- **Morpheus skill (`morpheus`)**: first-principles ambition and assumption check that runs at the front of `skill-pipeline` before `intent-framed-agent` on every task. Challenges timid framing, symptom-only patches, and inherited pre-AI limits using the host's structured question tool when available (or chat), while fast-passing trivial mechanical edits and already-sharp asks.
+
+### Changed
+- **Pipeline entry & planning downgrade**: moved `morpheus` to the front of the inner loop and downgraded `plan-interview` to explicit opt-in only (`/plan-interview`); `skill-pipeline` no longer auto-invokes or recommends it by default.
+- **Verify Gate E2E proof (`verify-gate`)**: upgraded Phase 5 to require irrefutable end-to-end proof through the real user path (with control cases, before/after evidence, and inspected screenshots or recordings when visual), explicitly distinguishing unit tests from real end-to-end proof and adding a `PASSED WITH GAPS` signal when an environment cannot observe an outcome.
+- **Version alignment**: bumped native, portable, and marketplace manifests to `2.9.0` and synchronized generated skill bundles and managed `.agents/skills/` installations.
+
+---
+
 ## 2.8.1 - 2026-10-27
 
 ### Added

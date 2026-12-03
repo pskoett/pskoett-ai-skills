@@ -205,18 +205,21 @@ which makes them parseable from the transcript.
 
 ## Interoperability with Other Skills
 
-Use this skill as the front-door alignment layer for non-trivial coding work:
-1. `plan-interview` (optional, for requirement shaping)
-2. `intent-framed-agent` (clarify gaps and emit the initial execution contract)
-3. `session-context` (bounded prior-session evidence, then finalize the approach)
-4. `context-surfing` (optional context-quality monitoring for Large,
+Use this skill as the execution-contract layer for non-trivial coding work:
+1. `morpheus` (first-principles ambition & assumption check before scope locks)
+2. `plan-interview` (explicit opt-in only, via `/plan-interview`)
+3. `intent-framed-agent` (clarify gaps and emit the initial execution contract)
+4. `session-context` (bounded prior-session evidence, then finalize the approach)
+5. `context-surfing` (optional context-quality monitoring for Large,
    Long-running, or explicitly context-sensitive execution)
-5. `simplify-and-harden` (post-completion quality/security pass)
-6. `self-improvement` (capture recurring patterns and promote durable rules)
+6. `simplify-and-harden` (post-completion quality/security pass)
+7. `self-improvement` (capture recurring patterns and promote durable rules)
 
 Intent monitoring continues during execution; session-context is a bounded
-preparation step, not another monitor. `plan-interview` remains explicitly invoked
-and is not required for targeted clarification inside intent framing.
+preparation step, not another monitor. `morpheus` tests whether the task itself
+is framed ambitiously enough before intent capture locks scope. `plan-interview`
+runs only when explicitly invoked via `/plan-interview` and is not required for
+targeted clarification inside intent framing.
 
 ### Relationship with context-surfing
 

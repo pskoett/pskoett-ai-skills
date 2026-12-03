@@ -4,9 +4,9 @@ I use this repository to build and test skills for AI agents. The skills follow 
 
 ## Philosophy
 
-Each skill addresses a problem I want agents to handle more consistently. Before codebase exploration, `plan-interview` helps the user and agent agree on constraints, scope, risk, and success criteria. It also checks whether a preparatory refactor should come first.
+Each skill addresses a problem I want agents to handle more consistently. Every task starts with `morpheus`, which challenges timid framing, symptom-only patches, and inherited assumptions from first principles before scope locks in. It shows a stronger, higher-leverage option and lets the user decide whether to walk through the door.
 
-`plan-interview` stays optional. `intent-framed-agent` asks about material gaps and records an initial frame without requiring a confirmation round for a clear request. `session-context` then searches relevant prior sessions before the agent finalizes its approach. It returns cited evidence, not new instructions, and adds no historical brief when nothing useful matches.
+`plan-interview` is downgraded to explicit opt-in only (invoke `/plan-interview` when you want a structured multi-domain interview and plan file). `intent-framed-agent` asks about material gaps and records an initial frame without requiring a confirmation round for a clear request. `session-context` then searches relevant prior sessions before the agent finalizes its approach. It returns cited evidence, not new instructions, and adds no historical brief when nothing useful matches.
 
 During execution, `intent-framed-agent` watches for scope drift. `context-surfing` monitors context quality and prepares a handoff when it degrades. `verify-gate` runs compile, test, and lint checks so the agent can catch failures without waiting for you to point them out.
 
@@ -159,13 +159,14 @@ skills/
 | [context-surfing](skills/context-surfing/) | Monitors context quality during multi-step work and prepares a handoff when it degrades |
 | [control-session-orchestrator](skills/control-session-orchestrator/) | Coordinates work across agents and sessions from Codex, GitHub Copilot, or agent-app sessions |
 | [intent-framed-agent](skills/intent-framed-agent/) | Records the intended outcome at execution start and monitors scope drift until the task is resolved |
-| [plan-interview](skills/plan-interview/) | Runs a structured interview before planning non-trivial implementations |
+| [morpheus](skills/morpheus/) | Challenges low-ambition framing, symptom patches, and inherited assumptions from first principles before intent capture |
+| [plan-interview](skills/plan-interview/) | Runs a structured interview before planning non-trivial implementations (explicit `/plan-interview` opt-in only) |
 | [self-healing](skills/self-healing/) | Diagnoses, patches, verifies, and records fixes when a command, test, helper, environment, or external service fails during a task |
 | [self-improvement](skills/self-improvement/) | Captures learnings and errors with hook-based activation and automatic skill extraction |
 | [session-context](skills/session-context/) | Retrieves a bounded, cited prior-session brief after the initial intent frame and before finalizing the approach (beta) |
 | [skill-pipeline](skills/skill-pipeline/) | Classifies tasks and selects which skills to run and how much review each task needs |
 | [simplify-and-harden](skills/simplify-and-harden/) | Reviews completed work to simplify code, address security risks, add brief documentation, and re-run checks |
-| [verify-gate](skills/verify-gate/) | Runs compile, test, and lint checks between implementation and quality review, with a fix loop for failures |
+| [verify-gate](skills/verify-gate/) | Runs compile, tests, lint, custom checks, and irrefutable end-to-end proof (with screenshots/recordings when visual) between implementation and quality review |
 | [learning-aggregator](skills/learning-aggregator/) | Reads .learnings/ files across sessions, finds patterns, and ranks candidates for promotion into rules |
 | [pre-flight-check](skills/pre-flight-check/) | Checks relevant learnings, errors, and eval status before work begins |
 | [eval-creator](skills/eval-creator/) | Creates permanent eval cases from promoted learnings and runs regression checks |
@@ -195,10 +196,11 @@ Each skill addresses a different failure:
 
 | Skill | Loop | Failure it addresses |
 |-------|------|-------------------|
-| `plan-interview` | Before the loops | Building the wrong thing |
+| `morpheus` | Inner (frame) | Timid framing, symptom patches, and inherited pre-AI limits |
+| `plan-interview` | Explicit opt-in | Building the wrong thing when deep structured planning is requested |
 | `intent-framed-agent` | Inner (detect) | Scope creep during execution |
 | `context-surfing` | Inner (detect + recover) | Errors caused by degraded context |
-| `verify-gate` | Inner (verify + recover) | Shipping code that doesn't compile or pass tests |
+| `verify-gate` | Inner (verify + recover) | Shipping code that passes unit tests or mocks without irrefutable end-to-end (and visual) proof that it works |
 | `self-healing` | Inner (recover) | Repeated failures with no verified fix saved for reuse |
 | `simplify-and-harden` | Inner (detect) | Shipping code without a quality or security review |
 | `self-improvement` | Bridge (capture) | Repeating the same mistakes |
@@ -211,19 +213,21 @@ Each skill addresses a different failure:
 ### Inner loop lifecycle
 
 ```
-[plan-interview (optional)] → [initial intent frame] → [session-context]
+[morpheus] → [plan-interview (explicit opt-in only)] → [initial intent frame] → [session-context]
   → [finalize approach] → [execution: intent monitoring + optional context-surfing]
   → [verify-gate] → [simplify-and-harden] → [self-improvement]
        ↳ on failure → [self-healing] → re-verify
 ```
 
-**Stage 1: Planning (optional).** Invoke `/plan-interview` to run a structured interview and produce a plan file in `docs/plans/`. It remains explicitly invoked, not a prerequisite for intent framing.
+**Stage 0: First-principles check (`morpheus`).** Every task enters `morpheus` first. It fast-passes mechanical edits or already-sharp asks, and pauses with a concrete `## Morpheus Check` (using the host's structured question tool when available, or chat) whenever a request aims too low, patches a symptom instead of the root cause, or clings to unnecessary limits. The user chooses whether to walk through the stronger framing, keep the original ask, or take a hybrid.
+
+**Stage 1: Planning (explicit opt-in only).** `plan-interview` never runs automatically and is not recommended by default. Invoke `/plan-interview` explicitly when you want a structured multi-domain interview and a plan file in `docs/plans/`.
 
 **Stage 2: Intent, context, then execution.** `intent-framed-agent` establishes the goal, boundaries, and success criteria, asking only about material unresolved decisions. After the initial frame it invokes `session-context` once, then finalizes the approach in that same frame. A clear request or approved plan needs no duplicate confirmation. History is evidence, not authority; material conflicts go back to the user. Missing history or no useful matches does not block implementation. During execution, intent monitoring tracks scope and `context-surfing` joins when context pressure warrants it. If both detect drift at once, context-surfing's exit takes precedence.
 
 Session-context is beta and uses available, authorized history tools. It searches the current repo first, widens only for a concrete relationship, and never requires branches. Its starting budget is two search rounds, three sessions, and a roughly 600-token brief. Pipeline invocation is agent-followed guidance, not a guaranteed startup hook. No history service or automatic hook is installed, and retrieval benefit has not yet been measured against a no-history baseline.
 
-**Stage 3: Verification.** `verify-gate` runs the project's compile, test, and lint commands. If a check fails, `self-healing` finds the cause, applies a fix, re-runs the failing operation, and records a `HEAL-` entry in `.learnings/HEALS.md`. Verify-gate then re-runs the checks, with up to 3 attempts per phase before abandoning. Work proceeds to quality review only when all checks pass.
+**Stage 3: Verification & E2E Proof.** `verify-gate` runs compile, tests, lint, custom checks, and Phase 5 irrefutable end-to-end proof through the real app, CLI, API, or browser (capturing and inspecting screenshots or recordings whenever visual). If a check fails, `self-healing` finds the cause, applies a fix, re-runs the failing operation, and records a `HEAL-` entry in `.learnings/HEALS.md`. Verify-gate then re-runs the checks, with up to 3 attempts per phase before abandoning. Work proceeds to quality review only when machine checks pass and end-to-end outcomes are proven (or any environment gap is explicitly reported).
 
 **Stage 4: Review.** `simplify-and-harden` reviews the completed work in four phases: simplify, harden, document, and re-verify.
 
@@ -251,7 +255,8 @@ Session-context is beta and uses available, authorized history tools. It searche
 
 | Stage | Artifact | Location |
 |-------|----------|----------|
-| Planning | Plan file | `docs/plans/plan-NNN-<slug>.md` |
+| Framing | Morpheus Check or pass | Emitted in session output |
+| Planning (opt-in) | Plan file | `docs/plans/plan-NNN-<slug>.md` |
 | Execution | Intent frame | Emitted in session output |
 | Before implementation | Prior-session brief or no-match/unavailable status | Emitted in session output, not persisted by the skill |
 | Execution | Handoff file (on drift exit) | `.context-surfing/handoff-<slug>-<timestamp>.md` |
@@ -271,11 +276,11 @@ Choose the depth based on the task:
 
 | Task | Skills |
 |------|--------|
-| Trivial (typo fix, rename) | None |
-| Small (isolated bug fix) | `verify-gate` + `self-healing` (on failure) + `simplify-and-harden` |
-| Medium (feature, multi-file) | `intent-framed-agent` + `session-context` + `verify-gate` + `self-healing` + `simplify-and-harden` |
-| Large (refactor, new architecture) | Full inner loop pipeline |
-| Long-running (multi-session) | Full inner loop, including `context-surfing` for handoffs |
+| Trivial (typo fix, rename) | `morpheus` fast-pass only |
+| Small (isolated bug fix) | `morpheus` + `verify-gate` + `self-healing` (on failure) + `simplify-and-harden` |
+| Medium (feature, multi-file) | `morpheus` + `intent-framed-agent` + `session-context` + `verify-gate` + `self-healing` + `simplify-and-harden` |
+| Large (refactor, new architecture) | Full inner loop pipeline starting with `morpheus` (`plan-interview` opt-in only) |
+| Long-running (multi-session) | Full inner loop starting with `morpheus`, including `context-surfing` for handoffs |
 | Periodic (weekly, sprint boundary) | Outer loop: `learning-aggregator` → `self-improvement` promotion → `eval-creator` |
 
 ## Usage

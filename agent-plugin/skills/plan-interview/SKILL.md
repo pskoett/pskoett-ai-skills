@@ -1,11 +1,11 @@
 ---
 name: plan-interview
 description: |
-  Ensures alignment between user and Claude during feature/spec planning through a structured interview process.
+  Ensures alignment between user and agent during feature/spec planning through a structured interview process.
 
-  Use this skill when the user invokes /plan-interview before implementing a new feature, refactoring, or any non-trivial implementation task. The skill runs an upfront interview to gather requirements across technical constraints, scope boundaries, risk tolerance, and success criteria before any codebase exploration.
+  Strictly explicit opt-in: use ONLY when the user directly invokes /plan-interview before implementing a new feature, refactoring, or other non-trivial implementation task. Never auto-invoke or recommend by default. The skill runs an upfront interview to gather requirements across technical constraints, scope boundaries, risk tolerance, and success criteria before any codebase exploration.
 
-  Do NOT use this skill for: pure research/exploration tasks, simple bug fixes, or when the user just wants standard planning without the interview process.
+  Do NOT use this skill unless explicitly invoked via /plan-interview, or for pure research/exploration tasks, simple bug fixes, or standard work handled by morpheus + intent-framed-agent.
 ---
 
 # Plan Interview Skill
@@ -281,13 +281,14 @@ If resuming refinement, first summarize the current plan state and the most rece
 - **Planning depth classification** — informs how many skills to activate (see pipeline depth table in README).
 
 ### Pipeline position
-1. `plan-interview` (requirements and plan generation — you are here)
-2. `intent-framed-agent` (execution contract + scope drift monitoring)
-3. `context-surfing` (optional context-quality monitoring for Large,
+1. `morpheus` (first-principles ambition & assumption check — runs before scope locks)
+2. `plan-interview` (explicit opt-in only via `/plan-interview` — you are here)
+3. `intent-framed-agent` (execution contract + scope drift monitoring)
+4. `context-surfing` (optional context-quality monitoring for Large,
    Long-running, or explicitly context-sensitive execution)
-4. `verify-gate` (machine verification: compile + test + lint)
-5. `simplify-and-harden` (post-completion quality/security pass)
-6. `self-improvement` (capture recurring patterns and promote durable rules)
+5. `verify-gate` (machine verification: compile + test + lint)
+6. `simplify-and-harden` (post-completion quality/security pass)
+7. `self-improvement` (capture recurring patterns and promote durable rules)
 
 ## Example
 

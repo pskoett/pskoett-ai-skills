@@ -13,7 +13,7 @@ memory store. Its benefit over working without history has not yet been measured
 
 ## Pipeline position
 
-`plan-interview` (optional) → initial `intent-framed-agent` frame →
+`morpheus` → `plan-interview` (explicit opt-in only) → initial `intent-framed-agent` frame →
 `session-context` → finalize the approach in the same frame → implementation.
 
 Intent framing owns clarification and invokes this step once. The pipeline routes

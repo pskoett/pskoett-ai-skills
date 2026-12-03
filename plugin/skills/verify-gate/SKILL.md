@@ -1,15 +1,15 @@
 ---
 name: verify-gate
-description: Runs project compile, test, and lint commands between implementation and quality review. Gates simplify-and-harden behind machine verification. If checks fail, routes back to implementation with diagnostics for a fix loop. If checks pass, signals ready for the quality pass. Use after any implementation work completes and before simplify-and-harden. Essential for the inner loop's verify step.
+description: Runs machine verification AND irrefutable end-to-end proof between implementation and quality review. Runs compile, tests, lint, custom checks, and real end-to-end verification through the actual app, CLI, API, or browser with screenshots/recordings when visual, gating simplify-and-harden behind proven outcomes rather than unit tests alone. If checks fail, routes to self-healing for a bounded fix loop. Use after any implementation work completes and before simplify-and-harden.
 user-invocable: true
 argument-hint: '[--skip-lint] [--skip-types] [--fix-limit N]'
 ---
 
 # Verify Gate
 
-Machine verification gate between implementation and quality review. Runs the project's compile, test, and lint commands. If any fail, enters a fix loop. If all pass, unblocks simplify-and-harden.
+Verification and end-to-end proof gate between implementation and quality review. Runs compile, automated tests, lint, custom checks, and **irrefutable end-to-end proof** that the solution actually works through the real user path (with inspected screenshots or recordings whenever the change has a visible surface). If any check fails, enters a bounded fix loop via `self-healing`. Only when both machine checks and real end-to-end proof pass does it unblock `simplify-and-harden`.
 
-This is the inner loop's **verify** step. Without it, the agent hands off code with zero machine signal about whether it actually works.
+This is the inner loop's **verify** step. Unit tests, type checks, and lint are necessary baselines, **not** proof that the solution works: a mocked test can stay green while the real app, CLI, API, or UI is broken. Verify-gate requires exercising the actual solution end to end and reporting concrete evidence (or explicitly naming any unproven gap).
 
 ## When to Use
 
@@ -49,23 +49,21 @@ If no commands are discoverable, ask the user once and suggest they add a `## Ve
 - Type check: `npx tsc --noEmit`
 ```
 
-### Define acceptance evidence
+### Define acceptance evidence (irrefutable proof plan)
 
-Before running commands, translate each user acceptance criterion into observable evidence. For
-host-integrated or user-facing work, record the full identity chain:
+Before running commands, translate each user acceptance criterion into **irrefutable end-to-end evidence** — an observation that would come out differently if the solution were broken. Unit tests and mocks support proof but do **not** satisfy it.
 
-- **Host/surface** — the requested app, browser, desktop host, embedded surface, or target conversation
+For every non-trivial or user-facing change, record the full identity chain:
+
+- **Host/surface** — the requested app, browser, desktop host, embedded surface, CLI, API, or target conversation
 - **Workspace** — the repository, branch, environment, or document actually exercised
 - **Loaded artifact** — the bundle, revision, or build the host loaded, not merely the source that built
-- **Outcome** — the requested behavior observed through the real interaction and ordinary user path
+- **Outcome** — the requested behavior observed through the real interaction and ordinary user path, plus at least one **control case** (a nearby path that must keep working) and relevant failure/recovery states
+- **Visual capture (when UI/visual)** — targeted screenshots (or a short recording for hover, focus, menu, transition, or pointer/keyboard flows) of every affected state, actually inspected rather than merely saved
 
-Do not substitute intermediate proof for the requested outcome: an iframe `src` is not a rendered
-app, a successful build is not proof that the host loaded it, an expanded-only view does not prove
-the ordinary view, an instant synthetic click does not prove a human-duration press, and a queued or
-delivered acknowledgement is not a visible turn in the target conversation.
+Do not substitute intermediate proof for the requested outcome: an iframe `src` is not a rendered app, a successful build is not proof that the host loaded it, a mocked unit test is not end-to-end proof, an expanded-only view does not prove the ordinary view, an instant synthetic click does not prove a human-duration press, and a queued or delivered acknowledgement is not a visible turn in the target conversation.
 
-If the environment cannot observe a required outcome, record the exact acceptance gap. The gate
-cannot report `PASSED` for that criterion.
+If the environment cannot observe a required outcome or capture visual evidence, record the exact acceptance gap (what was tried and why it could not run). The gate cannot report `PASSED` for an unproven criterion — keep the claim no larger than the evidence.
 
 ## Step 2: Run Verification
 
@@ -104,11 +102,16 @@ Exit non-zero → enter fix loop with lint output
 Run configured custom verification tools after the standard phases. Each custom command must prove
 its stated invariant rather than merely exit successfully for unrelated input.
 
-### Phase 5: Outcome acceptance
+### Phase 5: End-to-End Proof & Visual Evidence
 
-Exercise every acceptance check defined in Step 1 through the requested host and ordinary user path.
-Capture enough evidence to identify the host, workspace, loaded artifact, interaction, and observed
-result. A proxy or intermediate state fails this phase even when compile, tests, and lint are green.
+Passing compile, unit tests, and lint is **not** enough to claim the solution works. Phase 5 proves the solution end to end at the strongest level the environment allows:
+
+1. **Run the real end-to-end path** — execute the project's E2E suite (Playwright, Cypress, `agent-qa`, CLI integration binary, real local stack, or staging copy) through the actual user interface, API, or CLI rather than internal helpers or mocks. Confirm the running process or loaded bundle is the newly built code (restart stale servers/workers and check a build hash, version, or log line).
+2. **Prove before vs. after and a control case** — for bug fixes, confirm the scenario failed before the change and passes after with the exact same input/setup; for features, show the starting state vs. working state and a nearby control case that did not regress. When the change exercises a new runtime path or error state, run that path directly.
+3. **Capture and inspect screenshots / recordings whenever the solution has a visual surface** — use the repo's browser/preview workflow (Playwright, `agent-browser`, simulator/device screenshot, or desktop capture) to capture every affected state (default + changed/error/empty states, or a short clip for interactive pointer/keyboard transitions). **Inspect every capture** to verify layout, text, and state rather than assuming a saved file looks right, and back visual captures with state facts (DOM/accessibility attributes, API/DB state, or logs). Include the final inspected screenshots/recordings in the report when the host supports embedding them.
+4. **Be honest about gaps** — if an E2E target, device, browser engine, or visual capture tool is genuinely unavailable after trying, record the exact gap and what was tried, report the highest level actually proven, and do not mark Phase 5 `PASSED` for the unproven criterion.
+
+A proxy or mocked test fails Phase 5 even when Phases 1–4 are green.
 
 ## Step 3: Fix Loop
 
@@ -139,9 +142,23 @@ When all phases pass:
 - Tests: passed (N tests, M suites)
 - Lint: passed (or skipped)
 - Custom checks: passed (or not applicable)
-- Outcome acceptance: passed (or not applicable)
+- E2E Proof & Outcome acceptance: passed — [level proven: real stack / E2E suite / real CLI; decisive output and control case]
+- Visual evidence: [inspected screenshots and/or recordings embedded or linked for each affected state, or N/A if non-visual]
 
 Ready for simplify-and-harden.
+```
+
+When machine checks pass but E2E/visual proof has an environment gap:
+
+```markdown
+## Verify Gate: PASSED WITH GAPS (or UNPROVEN)
+
+- Build: passed
+- Tests: passed (N tests, M suites)
+- Lint: passed (or skipped)
+- Custom checks: passed (or not applicable)
+- E2E Proof & Outcome acceptance: PARTIAL / UNPROVEN — [what was proven, what could not be exercised, and why]
+- Visual evidence: MISSING / PARTIAL — [which screenshots or recordings could not be captured/inspected and why, or N/A if non-visual]
 ```
 
 When the fix loop is exhausted:
@@ -154,7 +171,8 @@ When the fix loop is exhausted:
   - [file:line] error description
   - [file:line] error description
 - Lint: not reached
-- Outcome acceptance: not reached
+- E2E Proof & Outcome acceptance: not reached
+- Visual evidence: not reached
 
 Fix loop exhausted. Manual intervention needed before quality review.
 ```
@@ -166,10 +184,10 @@ verify-gate should run at every pipeline depth except Trivial:
 
 | Task size | Pipeline |
 |-----------|----------|
-| Trivial | None |
-| Small | verify-gate → simplify-and-harden |
-| Medium | intent-framed-agent + verify-gate → simplify-and-harden |
-| Large | Full pipeline with verify-gate before quality pass |
+| Trivial | `morpheus` fast-pass only |
+| Small | `morpheus` + `verify-gate` → `simplify-and-harden` |
+| Medium | `morpheus` + `intent-framed-agent` + `session-context` + `verify-gate` → `simplify-and-harden` |
+| Large | Full pipeline starting with `morpheus`, with `verify-gate` (including E2E proof) before quality pass |
 
 ### Independent audit agents
 After fixes prompted by simplify, harden, spec, or code-review agents, rerun
@@ -187,8 +205,8 @@ If the heal loop surfaces a recurring pattern (Recurrence-Count >= 3 in `HEALS.m
 - Does not review code quality (that's simplify-and-harden)
 - Does not check security (that's simplify-and-harden and independent review)
 - Does not verify spec compliance (that's independent review against the plan/spec)
-- Does not modify test files or add new tests
-- Does not run tests for code it didn't change (unless the test runner doesn't support scoping)
+- Does not treat unit tests or mocks as sufficient proof when a real E2E path exists
+- Does not modify existing production test assertions to make a failing check pass (if an E2E proof script or fixture is needed to exercise the real path, run it without loosening tests)
 
 ## Configuration
 

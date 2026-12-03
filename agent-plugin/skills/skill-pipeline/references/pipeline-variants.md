@@ -6,13 +6,13 @@ Detailed walkthroughs of each pipeline variant. The orchestrator in SKILL.md sel
 
 For single-feature depth work. Not all stages activate for every task class — see the activation table in SKILL.md for which skills apply at each depth.
 
-- **Medium:** `intent-framed-agent` + `session-context` + `verify-gate` + `simplify-and-harden` (no required interview or context-surfing)
-- **Large:** Full pipeline including `plan-interview` (recommended) and `context-surfing`
-- **Long-running:** Full pipeline with `context-surfing` as the critical skill
+- **Medium:** `morpheus` + `intent-framed-agent` + `session-context` + `verify-gate` + `simplify-and-harden` (no required interview or context-surfing)
+- **Large:** Full pipeline starting with `morpheus` and including `context-surfing` (`plan-interview` strictly opt-in via `/plan-interview`)
+- **Long-running:** Full pipeline starting with `morpheus`, with `context-surfing` as the critical skill
 
 Full pipeline (Large/Long-running):
 ```
-[plan-interview (optional)] → [initial intent frame] → [session-context]
+[morpheus] → [plan-interview (explicit opt-in only)] → [initial intent frame] → [session-context]
   → [finalize approach] → [execution: intent monitoring + context-surfing]
   → [verify-gate] → [simplify-and-harden] → [self-improvement]
        ↳ on failure → [self-healing] → re-verify
@@ -20,9 +20,9 @@ Full pipeline (Large/Long-running):
 
 ### Step-by-step
 
-1. **Classify** — `skill-pipeline` determines task class and recommends pipeline depth.
+1. **Morpheus & Classify** — `morpheus` runs first on every task to test assumptions and challenge low-ambition or symptom-only framing before locking scope (fast-passing trivial mechanical edits or already-sharp asks). `skill-pipeline` then classifies the chosen direction and selects pipeline depth.
 
-2. **Plan (optional, recommended for Large)** — User invokes `/plan-interview`. Structured interview across 4 domains (technical constraints, scope boundaries, risk tolerance, success criteria). Produces `docs/plans/plan-NNN-<slug>.md` with iterative refinement.
+2. **Plan (explicit opt-in only)** — Never auto-invoked or pushed by default. Runs only if the user explicitly invokes `/plan-interview`. Structured interview across 4 domains (technical constraints, scope boundaries, risk tolerance, success criteria). Produces `docs/plans/plan-NNN-<slug>.md` with iterative refinement.
 
 3. **Intent Frame and Session Context** — `intent-framed-agent` clarifies material
    gaps and emits an initial frame with outcome, provisional or approved approach,
@@ -75,14 +75,14 @@ If a prior session produced a handoff file (`.context-surfing/handoff-[slug]-[ti
 For breadth work (Batch tasks: multiple features, issue triage, batch hardening).
 
 ```
-[plan-interview] → [bounded standard-pipeline work units] → [independent audits] → [self-improvement]
+[morpheus] → [plan-interview (explicit opt-in only)] → [bounded standard-pipeline work units] → [independent audits] → [self-improvement]
 ```
 
 ### Step-by-step
 
-1. **Classify** — `skill-pipeline` identifies batch work and defines independently verifiable units.
+1. **Morpheus & Classify** — `morpheus` challenges umbrella assumptions and ambition before slicing work. `skill-pipeline` identifies batch work and defines independently verifiable units.
 
-2. **Plan (optional)** — If a plan exists, derive bounded units from it. Otherwise recommend `/plan-interview` when scope or dependencies are unclear.
+2. **Plan (explicit opt-in only)** — If a plan already exists, derive bounded units from it. Do not recommend or auto-invoke `/plan-interview`; run it only when the user explicitly invokes it.
 
 3. **Choose execution mode** — Use `control-session-orchestrator` when persistent multi-session coordination is available and useful. Otherwise process units sequentially.
 
@@ -144,8 +144,8 @@ A Medium task reveals itself as requiring several independent work units. The or
 4. Uses `control-session-orchestrator` only when persistent coordination is available
 
 ### De-escalation: Large to Small
-Planning reveals the task is simpler than initially thought. The orchestrator:
-1. Adjusts pipeline depth (drop plan-interview, maybe drop intent-framed-agent)
+Inspection or user choice reveals the task is simpler than initially thought. The orchestrator:
+1. Adjusts pipeline depth (drop `context-surfing`, maybe drop `intent-framed-agent`)
 2. Proceed with lighter pipeline
 
 ### Mixed: Complex feature + small fixes

@@ -33,40 +33,40 @@ Evaluate these signals to determine task class:
 ### Trivial
 **Examples:** fix a typo, rename a variable, update a version string, fix a broken link
 **Signals:** single-line change, no logic change, no risk
-**Pipeline:** None — just do it
+**Pipeline:** `morpheus` fast-pass only — just do it
 
 ### Small
 **Examples:** isolated bug fix, single-file feature addition, test fix
 **Signals:** 1 file, <10 lines of logic change, low risk, known area
-**Pipeline:** `verify-gate` + `self-healing` (on failure) + `simplify-and-harden` (post-completion)
+**Pipeline:** `morpheus` + `verify-gate` + `self-healing` (on failure) + `simplify-and-harden` (post-completion)
 
 ### Medium
 **Examples:** feature in a known area spanning 2-5 files, adding an API endpoint, component refactor
 **Signals:** 2-5 files, known patterns, moderate complexity
-**Pipeline:** `intent-framed-agent` + `session-context` (after the initial frame) + `verify-gate` + `self-healing` (on failure) + `simplify-and-harden`
+**Pipeline:** `morpheus` + `intent-framed-agent` + `session-context` (after the initial frame) + `verify-gate` + `self-healing` (on failure) + `simplify-and-harden`
 
 ### Large
 **Examples:** complex refactor, new architecture, unfamiliar codebase, auth system changes, database migration
 **Signals:** 5+ files OR unfamiliar area OR high-risk logic (auth, data access, concurrency)
-**Pipeline:** Full standard pipeline. Recommend `/plan-interview` before starting.
+**Pipeline:** Full standard pipeline starting with `morpheus`. Do not recommend or auto-invoke `/plan-interview` — it runs only when the user explicitly invokes it.
 
 ### Long-running
 **Examples:** multi-session refactor, large migration, greenfield module in complex codebase
 **Signals:** task cannot complete in one session, high context pressure, prior handoff files exist
-**Pipeline:** Full standard pipeline with `context-surfing` as the critical skill
+**Pipeline:** Full standard pipeline starting with `morpheus`, with `context-surfing` as the critical skill
 
 ### Batch
 **Examples:** implementing multiple features from a spec, fixing a list of review findings, hardening multiple files
 **Signals:** 5+ discrete tasks, spec or issue list provided, breadth over depth
-**Pipeline:** Orchestrated standard pipeline. Split work into bounded units, use `control-session-orchestrator` when persistent multi-session coordination is available, and retain per-unit verification plus independent final audits.
+**Pipeline:** Orchestrated standard pipeline starting with an umbrella `morpheus` check. Split work into bounded units, use `control-session-orchestrator` when persistent multi-session coordination is available, and retain per-unit verification plus independent final audits.
 
 ## Non-Trivial Code Change Definition
 
 The canonical definition lives in `skills/simplify-and-harden/SKILL.md`. Refer to that source for the full rule. In short: executable changes qualify by size or impact, while high-impact configuration and policy changes qualify by risk even when no executable source changed. Docs-only, comments-only, formatting-only, tests-only, and generated-only changes do not qualify.
 
-## Planning Depth Calibration
+## Planning Depth Calibration (Explicit `/plan-interview` Only)
 
-From `plan-interview`, match refinement depth to classification:
+`plan-interview` never runs unless explicitly invoked by the user via `/plan-interview`. When invoked, match refinement depth to classification:
 
 | Task Class | Planning Depth |
 |------------|---------------|

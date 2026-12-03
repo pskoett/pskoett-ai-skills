@@ -44,7 +44,7 @@ The skill's job: ride as long as the wave is good, exit before it closes out.
 ## Lifecycle Position
 
 ```
-[plan-interview (optional)] → [initial intent frame] → [session-context]
+[morpheus] → [plan-interview (explicit opt-in only)] → [initial intent frame] → [session-context]
   → [finalize approach] → [context-surfing ACTIVE during execution]
   → [verify-gate] → [simplify-and-harden] → [self-improvement]
 ```
@@ -74,9 +74,9 @@ Not every task needs every skill in the pipeline. Match pipeline depth to task c
 
 | Task Type | Skills to Use |
 |-----------|---------------|
-| Trivial (rename, typo fix) | None — just do it |
-| Small (isolated bug fix, single-file change) | `verify-gate` + `simplify-and-harden` |
-| Medium (feature in known area, multi-file) | `intent-framed-agent` + `session-context` + `verify-gate` + `simplify-and-harden` |
+| Trivial (rename, typo fix) | `morpheus` fast-pass only — just do it |
+| Small (isolated bug fix, single-file change) | `morpheus` + `verify-gate` + `simplify-and-harden` |
+| Medium (feature in known area, multi-file) | `morpheus` + `intent-framed-agent` + `session-context` + `verify-gate` + `simplify-and-harden` |
 | Large (complex refactor, new architecture, unfamiliar codebase) | Full pipeline |
 | Long-running (multi-session, high context pressure) | Full pipeline with `context-surfing` as the critical skill |
 
@@ -367,14 +367,15 @@ No handoff file needed for clean completions — just the outputs and a one-line
 - **For self-improvement:** Drift patterns observed during the session can be logged as learnings if they recur.
 
 ### Pipeline position
-1. `plan-interview` (optional, for requirement shaping)
-2. `intent-framed-agent` (initial execution contract + scope drift monitoring)
-3. `session-context` (prior-session evidence before finalizing the approach)
-4. `context-surfing` (optional context-quality monitoring for Large,
+1. `morpheus` (first-principles ambition & assumption check)
+2. `plan-interview` (explicit opt-in only via `/plan-interview`)
+3. `intent-framed-agent` (initial execution contract + scope drift monitoring)
+4. `session-context` (prior-session evidence before finalizing the approach)
+5. `context-surfing` (optional context-quality monitoring for Large,
    Long-running, or explicitly context-sensitive execution)
-5. `verify-gate` (machine verification: compile + test + lint)
-6. `simplify-and-harden` (post-completion quality/security pass)
-7. `self-improvement` (capture recurring patterns and promote durable rules)
+6. `verify-gate` (machine verification: compile + test + lint)
+7. `simplify-and-harden` (post-completion quality/security pass)
+8. `self-improvement` (capture recurring patterns and promote durable rules)
 
 ---
 
