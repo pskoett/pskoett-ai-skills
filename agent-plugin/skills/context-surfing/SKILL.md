@@ -74,8 +74,8 @@ Not every task needs every skill in the pipeline. Match pipeline depth to task c
 
 | Task Type | Skills to Use |
 |-----------|---------------|
-| Trivial (rename, typo fix) | `morpheus` fast-pass only — just do it |
-| Small (isolated bug fix, single-file change) | `morpheus` + `verify-gate` + `simplify-and-harden` |
+| Trivial (rename, typo fix) | None — just do it |
+| Small (isolated bug fix, single-file change) | `verify-gate` + `simplify-and-harden` |
 | Medium (feature in known area, multi-file) | `morpheus` + `intent-framed-agent` + `session-context` + `verify-gate` + `simplify-and-harden` |
 | Large (complex refactor, new architecture, unfamiliar codebase) | Full pipeline |
 | Long-running (multi-session, high context pressure) | Full pipeline with `context-surfing` as the critical skill |

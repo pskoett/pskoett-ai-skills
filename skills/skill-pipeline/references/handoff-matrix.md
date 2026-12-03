@@ -20,9 +20,9 @@ Artifact flow, signal routing, precedence rules, and budget constraints across t
 
 | Signal | Source | Action |
 |--------|--------|--------|
-| Task received | User | Activate `morpheus` first (fast-pass sharp/mechanical asks; pause with `## Morpheus Check` when a stronger first-principles framing exists) |
-| Morpheus direction chosen / passed | `morpheus` | Classify (or re-classify) task and hand off to `intent-framed-agent` (or straight to execution for Trivial) |
-| Task classified | `skill-pipeline` | Activate appropriate skills |
+| Task classified as Medium+ | `skill-pipeline` | Activate `morpheus` first (pause with `## Morpheus Check` when a stronger first-principles framing exists; skip on Trivial/Small unless explicitly invoked via `/morpheus`) |
+| Morpheus direction chosen / passed | `morpheus` | Re-classify if scope changed and hand off to `intent-framed-agent` |
+| Task classified as Trivial/Small | `skill-pipeline` | Skip `morpheus`; proceed straight to execution (Trivial) or `verify-gate` + `simplify-and-harden` (Small) |
 | Plan approved by user | `plan-interview` (explicit opt-in) | Auto-start execution; a faithful intent frame reuses this approval |
 | Planning-to-execution transition | User cues ("go ahead", "implement this") | Activate `intent-framed-agent` |
 | Initial intent frame emitted | `intent-framed-agent` | Invoke `session-context` once when available, before finalizing the approach |

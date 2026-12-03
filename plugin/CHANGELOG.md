@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.9.1 - 2026-12-03
+
+### Changed
+- **Scope `morpheus` to Medium+ tasks**: `skill-pipeline` and `morpheus` now skip Trivial and Small tasks completely unless `/morpheus` is explicitly invoked, avoiding upfront latency on small fixes.
+
+### Fixed
+- **Copilot CLI install command**: updated `README.md` to use the qualified `copilot plugin install pskoett-ai-skills@pskoett-ai-skills` spec required by GitHub Copilot CLI.
+
+---
+
 ## 2.9.0 - 2026-12-03
 
 ### Added

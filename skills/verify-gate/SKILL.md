@@ -182,8 +182,8 @@ verify-gate should run at every pipeline depth except Trivial:
 
 | Task size | Pipeline |
 |-----------|----------|
-| Trivial | `morpheus` fast-pass only |
-| Small | `morpheus` + `verify-gate` → `simplify-and-harden` |
+| Trivial | None |
+| Small | `verify-gate` → `simplify-and-harden` |
 | Medium | `morpheus` + `intent-framed-agent` + `session-context` + `verify-gate` → `simplify-and-harden` |
 | Large | Full pipeline starting with `morpheus`, with `verify-gate` (including E2E proof) before quality pass |
 

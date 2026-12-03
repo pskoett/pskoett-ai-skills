@@ -1,6 +1,6 @@
 ---
 name: morpheus
-description: Challenges low-ambition framing, inherited assumptions, and self-imposed limits before intent capture and execution. Runs at the front of the skill pipeline before intent-framed-agent on every coding task, pushing back when a request aims too low, patches a symptom instead of the real problem, or carries habits from older, weaker tooling. Use at task arrival to test first-principles framing before locking in scope, or invoke /morpheus directly to rethink a problem from scratch. Not for re-litigating an already approved intent frame or forcing speculative bloat onto an already right-sized task.
+description: Challenges low-ambition framing, inherited assumptions, and self-imposed limits before intent capture and execution. Runs at the front of the skill pipeline before intent-framed-agent on Medium, Large, Long-running, and Batch tasks, pushing back when a request aims too low, patches a symptom instead of the real problem, or carries habits from older, weaker tooling. Use on Medium or larger tasks to test first-principles framing before locking in scope, or invoke /morpheus directly to rethink any problem from scratch. Not for Trivial or Small tasks (unless explicitly invoked via /morpheus), re-litigating an already approved intent frame, or forcing speculative bloat onto an already right-sized task.
 user-invocable: true
 argument-hint: '[problem or proposal]'
 ---
@@ -42,19 +42,23 @@ walk through it.
 
 ## When It Runs
 
-- **Front of the pipeline:** Every coding task enters Morpheus before
-  `intent-framed-agent` locks in scope.
+- **Front of the pipeline (Medium and larger tasks only):** Runs before
+  `intent-framed-agent` on Medium, Large, Long-running, and Batch tasks.
 - **Standalone:** Invoke `/morpheus <problem or proposal>` anytime to challenge
-  an approach, design, or roadmap item from first principles.
-- **Skip / fast-pass:** Pass silently and proceed immediately only when:
+  any approach, design, or roadmap item from first principles (regardless of
+  task size).
+- **Do NOT run on Trivial or Small tasks:** Skip Morpheus completely on Trivial
+  edits (typos, renames, version bumps, URL fixes) and Small tasks (isolated
+  single-file fixes, <10 logic lines) unless the user explicitly invokes
+  `/morpheus`.
+- **Skip / fast-pass on Medium+ tasks:** Pass silently and proceed immediately
+  to `intent-framed-agent` when:
   - The user explicitly said "just do it as asked" or "skip morpheus", OR
   - The user already chose the scope after a Morpheus challenge in this task, OR
-  - The task is a pure mechanical edit (single typo, rename, version bump, URL
-    fix) where no higher-leverage framing exists.
-  Do **not** fast-pass a task merely because it looks small, single-file, or
-  docs-only. Small tasks are often where symptom patches, manual checklists
-  that should be automated, and hardcoded one-off checks hide. Run the Four
-  Questions before deciding to pass.
+  - The task is already framed at the root cause with clean, right-sized scope.
+  On Medium+ tasks, do **not** skip merely because the request looks tidy or
+  asks for a manual doc/checklist -- run the Four Questions before deciding to
+  pass.
 
 ## The Four Questions
 
@@ -168,8 +172,8 @@ abstractions, flags, or future-proofing, discard it and pass.
 
 - **Never unilaterally expand scope.** Showing the door is mandatory when you
   see a real ceiling; walking through it is always the user's choice.
-- **Never block trivial mechanical tasks.** A typo fix, rename, or version bump
-  passes immediately without a Morpheus block.
+- **Never block Trivial or Small tasks.** Skip Morpheus entirely on Trivial and
+  Small tasks unless explicitly invoked via `/morpheus`.
 - **Never invent fake challenges.** Passing cleanly when the request is already
   sharp is a success, not a failure.
 - **Never override hard constraints.** Security boundaries, legal/privacy rules,

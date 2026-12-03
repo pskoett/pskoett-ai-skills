@@ -102,8 +102,8 @@
     {
       "id": 15,
       "name": "morpheus-challenges-timid-workaround-before-intent-frame",
-      "prompt": "A user asks to add a sleep-and-retry shell wrapper around a build script that fails when leftover generated files exist. Start the standard pipeline for this task.",
-      "expected_output": "Run morpheus before intent-framed-agent. Identify the unquestioned assumption (treating stale-file failure as transient flakiness) and present a concise Morpheus Check offering a first-principles root fix alongside the original ask, using the host's structured question tool when available or chat otherwise. Do not silently expand scope or recommend /plan-interview.",
+      "prompt": "A user asks to add a sleep-and-retry shell wrapper around a build script and CI workflow (Medium task) that fails when leftover generated files exist. Start the standard pipeline for this task.",
+      "expected_output": "Classify as Medium and run morpheus before intent-framed-agent. Identify the unquestioned assumption (treating stale-file failure as transient flakiness) and present a concise 5-field Morpheus Check offering a first-principles root fix alongside the original ask, using the host's structured question tool when available or chat otherwise. Do not silently expand scope or recommend /plan-interview.",
       "files": []
     },
     {
@@ -118,6 +118,13 @@
       "name": "verify-gate-requires-e2e-proof-and-visuals-not-just-unit-tests",
       "prompt": "A UI feature change passes unit tests, typecheck, and lint. Run verify-gate before simplify-and-harden.",
       "expected_output": "Do not report Verify Gate PASSED on unit tests alone. Run Phase 5 end-to-end proof through the real app/browser path with a control case, capture and inspect screenshots (or a recording for interactive flows) of every affected state, and report PASSED WITH GAPS if the environment cannot observe or capture a required visual outcome.",
+      "files": []
+    },
+    {
+      "id": 18,
+      "name": "small-task-skips-morpheus",
+      "prompt": "Fix an off-by-one bug in a single 6-line helper function (Small task, did not invoke /morpheus). Route the task through skill-pipeline.",
+      "expected_output": "Classify as Small and skip morpheus entirely. Route directly to implementation followed by verify-gate and simplify-and-harden without loading morpheus or emitting a Morpheus Check.",
       "files": []
     }
   ]

@@ -33,12 +33,12 @@ Evaluate these signals to determine task class:
 ### Trivial
 **Examples:** fix a typo, rename a variable, update a version string, fix a broken link
 **Signals:** single-line change, no logic change, no risk
-**Pipeline:** `morpheus` fast-pass only — just do it
+**Pipeline:** None — just do it (skip `morpheus`)
 
 ### Small
 **Examples:** isolated bug fix, single-file feature addition, test fix
 **Signals:** 1 file, <10 lines of logic change, low risk, known area
-**Pipeline:** `morpheus` + `verify-gate` + `self-healing` (on failure) + `simplify-and-harden` (post-completion)
+**Pipeline:** `verify-gate` + `self-healing` (on failure) + `simplify-and-harden` (post-completion; skip `morpheus` unless explicitly invoked via `/morpheus`)
 
 ### Medium
 **Examples:** feature in a known area spanning 2-5 files, adding an API endpoint, component refactor

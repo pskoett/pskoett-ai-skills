@@ -4,7 +4,7 @@ I use this repository to build and test skills for AI agents. The skills follow 
 
 ## Philosophy
 
-Each skill addresses a problem I want agents to handle more consistently. Every task starts with `morpheus`, which challenges timid framing, symptom-only patches, and inherited assumptions from first principles before scope locks in. It shows a stronger, higher-leverage option and lets the user decide whether to walk through the door.
+Each skill addresses a problem I want agents to handle more consistently. Medium and larger tasks start with `morpheus`, which challenges timid framing, symptom-only patches, and inherited assumptions from first principles before scope locks in. Trivial and Small tasks skip it (unless explicitly invoked via `/morpheus`). It shows a stronger, higher-leverage option and lets the user decide whether to walk through the door.
 
 `plan-interview` is downgraded to explicit opt-in only (invoke `/plan-interview` when you want a structured multi-domain interview and plan file). `intent-framed-agent` asks about material gaps and records an initial frame without requiring a confirmation round for a clear request. `session-context` then searches relevant prior sessions before the agent finalizes its approach. It returns cited evidence, not new instructions, and adds no historical brief when nothing useful matches.
 
@@ -67,7 +67,7 @@ The Copilot CLI plugin root is `plugin/.copilot-plugin/`, selected by its market
 
 ```
 copilot plugin marketplace add pskoett/pskoett-skills
-copilot plugin install pskoett-ai-skills
+copilot plugin install pskoett-ai-skills@pskoett-ai-skills
 ```
 
 Copilot reads the marketplace from `.github/plugin/marketplace.json` and the plugin manifest from `plugin/.copilot-plugin/plugin.json`.
@@ -219,7 +219,7 @@ Each skill addresses a different failure:
        ↳ on failure → [self-healing] → re-verify
 ```
 
-**Stage 0: First-principles check (`morpheus`).** Every task enters `morpheus` first. It fast-passes mechanical edits or already-sharp asks, and pauses with a concrete `## Morpheus Check` (using the host's structured question tool when available, or chat) whenever a request aims too low, patches a symptom instead of the root cause, or clings to unnecessary limits. The user chooses whether to walk through the stronger framing, keep the original ask, or take a hybrid.
+**Stage 0: First-principles check (`morpheus`, Medium+ tasks).** Medium, Large, Long-running, and Batch tasks enter `morpheus` before `intent-framed-agent` (Trivial and Small tasks skip it unless explicitly invoked via `/morpheus`). It passes cleanly on already-sharp asks, and pauses with a concrete `## Morpheus Check` (using the host's structured question tool when available, or chat) whenever a request aims too low, patches a symptom instead of the root cause, or clings to unnecessary limits. The user chooses whether to walk through the stronger framing, keep the original ask, or take a hybrid.
 
 **Stage 1: Planning (explicit opt-in only).** `plan-interview` never runs automatically and is not recommended by default. Invoke `/plan-interview` explicitly when you want a structured multi-domain interview and a plan file in `docs/plans/`.
 
@@ -276,8 +276,8 @@ Choose the depth based on the task:
 
 | Task | Skills |
 |------|--------|
-| Trivial (typo fix, rename) | `morpheus` fast-pass only |
-| Small (isolated bug fix) | `morpheus` + `verify-gate` + `self-healing` (on failure) + `simplify-and-harden` |
+| Trivial (typo fix, rename) | None |
+| Small (isolated bug fix) | `verify-gate` + `self-healing` (on failure) + `simplify-and-harden` |
 | Medium (feature, multi-file) | `morpheus` + `intent-framed-agent` + `session-context` + `verify-gate` + `self-healing` + `simplify-and-harden` |
 | Large (refactor, new architecture) | Full inner loop pipeline starting with `morpheus` (`plan-interview` opt-in only) |
 | Long-running (multi-session) | Full inner loop starting with `morpheus`, including `context-surfing` for handoffs |

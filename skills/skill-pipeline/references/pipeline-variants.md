@@ -20,7 +20,7 @@ Full pipeline (Large/Long-running):
 
 ### Step-by-step
 
-1. **Morpheus & Classify** — `morpheus` runs first on every task to test assumptions and challenge low-ambition or symptom-only framing before locking scope (fast-passing trivial mechanical edits or already-sharp asks). `skill-pipeline` then classifies the chosen direction and selects pipeline depth.
+1. **Classify & Morpheus (Medium+ only)** — `skill-pipeline` classifies the task first. Trivial and Small tasks skip `morpheus` unless the user explicitly invokes `/morpheus`. On Medium, Large, and Long-running tasks, `morpheus` runs before `intent-framed-agent` to test assumptions and challenge low-ambition or symptom-only framing before locking scope (re-classifying if the user adopts a bolder framing).
 
 2. **Plan (explicit opt-in only)** — Never auto-invoked or pushed by default. Runs only if the user explicitly invokes `/plan-interview`. Structured interview across 4 domains (technical constraints, scope boundaries, risk tolerance, success criteria). Produces `docs/plans/plan-NNN-<slug>.md` with iterative refinement.
 

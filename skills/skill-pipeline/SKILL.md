@@ -28,14 +28,11 @@ On every coding task, classify before acting. Evaluate scope signals and map to 
 ```
 Task received
   │
-  ├─ morpheus (runs first on every task; fast-passes trivial mechanical edits,
-  │            challenges timid or symptom-only framing before locking scope)
-  │
   ├─ Trivial (typo, rename, version bump)
-  │  → morpheus fast-pass only. Just do it.
+  │  → No skills. Just do it.
   │
   ├─ Small (isolated fix, single-file, <10 logic lines)
-  │  → morpheus + verify-gate + simplify-and-harden
+  │  → verify-gate + simplify-and-harden
   │
   ├─ Medium (feature in known area, 2-5 files)
   │  → morpheus + intent-framed-agent + session-context + verify-gate + simplify-and-harden
@@ -44,10 +41,10 @@ Task received
   │  → Full standard pipeline (morpheus first; plan-interview only if user invokes /plan-interview)
   │
   ├─ Long-running (multi-session, high context pressure, prior handoff exists)
-  │  → Full standard pipeline with context-surfing as critical skill
+  │  → Full standard pipeline with morpheus first and context-surfing as critical skill
   │
   └─ Batch (multiple features from spec, 5+ discrete tasks, issue triage)
-     → Orchestrated standard pipeline with bounded work units and independent audits
+     → Orchestrated standard pipeline with umbrella morpheus check, bounded work units, and independent audits
 ```
 
 When uncertain, start with Medium. Add skills if drift or quality issues appear mid-task.
@@ -60,12 +57,12 @@ Route task class to the right variant:
 
 | Task Class | Variant | Rationale |
 |------------|---------|-----------|
-| Trivial | Fast-pass | Morpheus fast-pass; no extra overhead needed |
-| Small | Standard (minimal) | Morpheus + verify + S&H |
+| Trivial | None | No overhead needed |
+| Small | Standard (minimal) | Verify + S&H only (no Morpheus) |
 | Medium | Standard (partial) | Morpheus + intent + session context + verify + review |
 | Large | Standard (full) | Full inner loop starting with Morpheus |
-| Long-running | Standard (full) | Context-surfing is critical |
-| Batch | Orchestrated standard | Bounded work units with per-unit gates |
+| Long-running | Standard (full) | Morpheus first; context-surfing is critical |
+| Batch | Orchestrated standard | Umbrella Morpheus check + bounded work units with per-unit gates |
 | CI environment | CI | Headless review |
 | Periodic | Outer loop | Cross-session improvement |
 
@@ -77,8 +74,8 @@ Route task class to the right variant:
 
 ```
 pre-flight-check (SessionStart hook — surfaces prior learnings + heals)
-  → morpheus (first-principles ambition & assumption check — challenges timid framing; fast-passes sharp or mechanical asks)
   → classify
+  → morpheus (Medium, Large, Long-running, Batch ONLY — challenges timid framing before scope locks; skip on Trivial/Small)
   → (plan-interview ONLY if user explicitly invokes /plan-interview)
   → intent-framed-agent (clarify material gaps; emit initial frame)
   → session-context (invoked by intent framing; bounded history retrieval)
@@ -97,7 +94,7 @@ pre-flight-check (SessionStart hook — surfaces prior learnings + heals)
 | Skill | Trivial | Small | Medium | Large | Long-running |
 |-------|---------|-------|--------|-------|-------------|
 | pre-flight-check | Hook | Hook | Hook | Hook | Hook |
-| morpheus | Fast-pass | Activate | Activate | Activate | Activate |
+| morpheus | - | - | Activate | Activate | Activate |
 | plan-interview | Opt-in only | Opt-in only | Opt-in only | Opt-in only | Opt-in only |
 | intent-framed-agent | - | - | Activate | Activate | Activate |
 | session-context | - | On request | After frame | After frame | After frame; reuse on resume |
@@ -107,14 +104,16 @@ pre-flight-check (SessionStart hook — surfaces prior learnings + heals)
 | simplify-and-harden | - | If non-trivial | If non-trivial | If non-trivial | If non-trivial |
 | self-improvement | On error only | On error only | On error/completion | On error/completion | On error/completion |
 
-`morpheus` runs before `intent-framed-agent` on every task so the direction is
-tested from first principles before scope locks in. `plan-interview` never runs
-automatically and is not recommended by default -- it activates only when the
-user explicitly invokes `/plan-interview`. `intent-framed-agent` owns the call
-to `session-context`; these are ordered steps, not two independent triggers. A
-missing history source or no useful matches must not block implementation. On
-resume, reuse prior findings and retrieve only for a concrete new gap. This
-routing is agent-followed guidance, not a startup hook.
+`morpheus` runs before `intent-framed-agent` on Medium and larger tasks (never on
+Trivial or Small tasks unless explicitly invoked via `/morpheus`) so the
+direction is tested from first principles before scope locks in.
+`plan-interview` never runs automatically and is not recommended by default --
+it activates only when the user explicitly invokes `/plan-interview`.
+`intent-framed-agent` owns the call to `session-context`; these are ordered
+steps, not two independent triggers. A missing history source or no useful
+matches must not block implementation. On resume, reuse prior findings and
+retrieve only for a concrete new gap. This routing is agent-followed guidance,
+not a startup hook.
 
 ### Orchestrated Batch Pipeline
 
@@ -170,7 +169,7 @@ Not just which skills — how deep each goes:
 | Dimension | Small | Medium | Large | Long-running | Batch |
 |-----------|-------|--------|-------|-------------|-------|
 | Pre-flight check | Hook | Hook | Hook | Hook | Hook |
-| Morpheus check | Quick check (pass or challenge) | Full first-principles check | Full first-principles check | Full first-principles check | Umbrella framing check |
+| Morpheus check | - | Full first-principles check | Full first-principles check | Full first-principles check | Umbrella framing check |
 | Planning passes | Opt-in only (`/plan-interview`) | Opt-in only (`/plan-interview`) | Opt-in only (`/plan-interview`) | Opt-in only (`/plan-interview`) | Opt-in only (`/plan-interview`) |
 | Intent frame | - | Single frame | Full frame + monitoring | Full + handoff | Umbrella invariants + per-unit frames |
 | Session context | On request | Bounded brief | Bounded brief | Bounded brief; reuse on resume | Share relevant brief; per-unit gaps only |
@@ -216,7 +215,7 @@ For the full artifact/signal/budget table: read `references/handoff-matrix.md`.
 The orchestrator intervenes at these moments:
 
 ### Task Arrival
-Run `morpheus` first to test the task's framing and assumptions before locking scope (fast-pass trivial mechanical edits or already-sharp asks; pause with a Morpheus Check when a materially stronger first-principles framing exists). Classify the task (re-classifying if the user adopts a bolder framing). Select pipeline variant and depth. Emit routing decision. Do **not** auto-invoke or push `/plan-interview` — run it only when the user explicitly invokes it. If Batch, define bounded work units and recommend orchestration only when the host supports it.
+Classify the task first. For Trivial and Small tasks, skip `morpheus` (unless the user explicitly invoked `/morpheus`) and go straight to execution / minimal verification. For Medium, Large, Long-running, and Batch tasks, run `morpheus` before `intent-framed-agent` to test the task's framing and assumptions before locking scope (pause with a `## Morpheus Check` when a materially stronger first-principles framing exists, and re-classify if the user adopts a bolder framing). Select pipeline variant and depth. Emit routing decision. Do **not** auto-invoke or push `/plan-interview` — run it only when the user explicitly invokes it. If Batch, define bounded work units and recommend orchestration only when the host supports it.
 
 ### Plan Approval
 When the user explicitly invoked `/plan-interview` and approves its plan, flow directly into the execution stage — no separate "should I proceed?" prompt. Activate `intent-framed-agent` and emit a faithful Intent Frame, but reuse the plan approval rather than asking for a second confirmation. Ask only if the frame introduces a material decision, assumption, or scope change. Populate task tracking with checklist items.
@@ -274,7 +273,7 @@ When re-classification is warranted:
 
 - **Do NOT re-implement skill logic.** This skill classifies and dispatches. Each individual skill owns its own procedure.
 - **Do NOT auto-invoke or push plan-interview.** It runs only when the user explicitly invokes `/plan-interview`.
-- **Do NOT manufacture Morpheus challenges on trivial mechanical edits.** Fast-pass cleanly when the ask is already right-sized.
+- **Do NOT run Morpheus on Trivial or Small tasks.** Only activate `morpheus` on Medium, Large, Long-running, or Batch tasks (unless explicitly invoked via `/morpheus`), and do not manufacture challenges when the ask is already right-sized.
 - **Do NOT create a third monitoring layer.** During execution, `intent-framed-agent` monitors scope and `context-surfing` monitors quality. The orchestrator dispatches at decision points, then gets out of the way.
 - **Do NOT override individual skill guardrails.** If `simplify-and-harden` has a 20% budget cap, the orchestrator respects it.
 - **Do NOT force heavy downstream skills on trivial tasks.** The pipeline exists to help, not to slow down simple work.
