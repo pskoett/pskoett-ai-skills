@@ -54,7 +54,7 @@ Build canonical occurrences before grouping:
    forwarded transcripts, and trace sources.
 3. When `Occurrence-ID` is absent, use explicit `Task-ID`, `Session-ID`, `Source-Ref`, and
    `Copied-From` lineage plus normalized evidence to identify copies. Do not infer independence from
-   different file paths or checkpoint IDs alone.
+   different file paths or snapshot/commit IDs alone.
 4. Treat one `.learnings` entry and one trace event describing the same task occurrence as one
    occurrence, while retaining both source references as corroborating evidence.
 5. For legacy entries without stable task/session provenance, label lineage `unknown`. They may
@@ -176,85 +176,73 @@ The gap report feeds into:
 - `--since YYYY-MM-DD` — only scan entries after this date
 - `--min-recurrence N` — raise the promotion threshold
 - `--area AREA` — filter to a specific area (frontend, backend, etc.)
-- `--deep` — also analyze session traces via Entire (see Session Trace Analysis below)
+- `--deep` — also analyze available native session history and git/provider records (see Session History Analysis below)
 
-## Session Trace Analysis
+## Session History Analysis
 
 The outer loop reads from two complementary sources:
 
 | Source | What it is | Cadence | Cost |
 |--------|-----------|---------|------|
 | `.learnings/` | Explicit entries written by self-improvement during sessions. Agent's own reflections: corrections, knowledge gaps, recurring patterns it noticed. | Every session (hot path) | Near-zero |
-| Session traces | Full session transcripts captured by [Entire](https://entire.io): prompts, tool calls, outputs, files modified, token usage, checkpoints. | Weekly or on-demand (cold path) | Expensive — only run at cadence |
+| Session & git history | Prior session transcripts exposed natively by your coding agent (e.g., Amp thread search/read, Claude Code/Codex/Copilot session history) plus git/provider records (commits, PR reviews, CI runs, issues). | Weekly or on-demand (cold path) | Higher — only run at cadence |
 
-The default mode reads `.learnings/` and produces a gap report from what the agent explicitly logged. The `--deep` mode also analyzes session traces and merges findings from both sources.
+The default mode reads `.learnings/` and produces a gap report from what the agent explicitly logged. The `--deep` mode also analyzes available session history and git/provider records, then merges findings from both sources.
 
 ### Why both sources matter
 
-`.learnings/` captures what the agent **noticed and chose to log** — a curated subset. Session traces capture **everything that happened**, including patterns the agent worked around, retried, or never recognized as failures.
+`.learnings/` captures what the agent **noticed and chose to log** — a curated subset. Session and git history capture **what actually happened**, including patterns the agent worked around, retried, or never recognized as failures.
 
-Examples of patterns visible in traces but absent from `.learnings/`:
+Examples of patterns visible in history but absent from `.learnings/`:
 
-- **Retry loops**: The same tool call repeated 3+ times with small variations. The agent eventually got it right but never logged the initial failures.
-- **Silent user corrections**: The user said "no, that's wrong" mid-flow. The agent corrected course but didn't log the misunderstanding.
+- **Retry loops**: The same tool call repeated 3+ times with small variations, or repeated fixup commits/CI reruns for the same failure. The agent eventually got it right but never logged the initial failures.
+- **Silent user corrections**: The user said "no, that's wrong" mid-flow, or left a PR review comment correcting an approach. The agent corrected course but didn't log the misunderstanding.
 - **Worked-around test failures**: A test failed, the agent changed approach, the new approach passed, the original failure was forgotten.
-- **Context handoff causes**: Which drift signals actually triggered handoffs, not just that handoffs happened.
-- **Token/time anomalies**: Sessions with disproportionate cost vs output — a signal of inefficiency the agent is unaware of.
+- **Context handoff causes**: Which drift signals actually triggered handoffs (from `.context-surfing/handoff-*.md` or session transcripts), not just that handoffs happened.
+- **Reverts and follow-up fixes**: Commits or PRs that reverted or patched recently landed changes.
 
-These patterns are high-value for the outer loop because the agent can't self-report them. Session traces are the only source.
+These patterns are high-value for the outer loop because the agent can't reliably self-report them.
 
 ### When to trigger --deep mode
 
-Trace analysis is **not** per-session. It's cadenced:
+History analysis is **not** per-session. It's cadenced:
 
 - **Weekly scheduled** (recommended minimum): after a sprint or burst of sessions
 - **Post-incident**: when something went wrong and you want to understand why
 - **Pre-promotion**: before committing a pattern to project instruction files, verify it actually recurs in real sessions
 - **Manual invocation**: `/learning-aggregator --deep --since 7d`
 
-Running trace analysis per-session would burn tokens without producing new signal — cross-session patterns only emerge over multiple sessions.
+Running deep analysis per-session burns tokens without producing new signal — cross-session patterns only emerge over multiple sessions.
 
-### Reading traces with Entire
+### Reading available history sources
 
-When `--deep` is requested, the skill uses the `entire` CLI to query shadow branch data:
+When `--deep` is requested, use only the supported, authorized history sources available in the current environment — no third-party capture CLI is required:
 
-```bash
-# Check availability
-entire --version
+1. **Native coding-agent session history** (when exposed by the host):
+   - **Amp:** discover `find_thread` and read candidate threads with `read_thread` (full history when checking corrections or decisions).
+   - **Claude Code, Codex, Copilot, and other agents:** use the host's supported session-history tools or user-supplied transcripts/links.
+2. **Git and git-provider history** (always available in git repos):
+   - Local git history (`git log --since=<date>`, revert commits, repeated fixups on the same files).
+   - Git provider records via supported CLI/API tools (e.g., `gh` for GitHub or `glab` for GitLab: PR/MR review comments, requested changes, failed CI checks, linked issues).
+3. **Structured local session artifacts**, when present:
+   - Handoff files in `.context-surfing/handoff-*.md` (drift signals, exit reasons, modified context files).
 
-# List recent checkpoints as JSON (id, date, session_id, message, tool_use_id)
-entire rewind --list
+Respect audience and authorization boundaries: only read sources whose content may be shared in the current context, and omit secrets or unrelated personal data.
 
-# Read a checkpoint's full transcript
-entire explain --checkpoint <id> --full --no-pager
+If no session or git-provider history source is available, or the queried source returns zero sessions/records for the window, `--deep` falls back to `.learnings/`-only mode and reports the exact limitation in the gap report. An empty history query is not evidence that no sessions or recurrences occurred.
 
-# Or raw JSONL
-entire explain --checkpoint <id> --raw-transcript --no-pager
+### What to extract from history
 
-# Filter to one session
-entire explain --session <session-id-prefix>
+For each session, PR/MR, or commit cluster within the time window, inspect the available record and look for:
 
-# Generate AI summary (expensive, use sparingly)
-entire explain --checkpoint <id> --generate
-```
-
-If `entire` is not installed, the current repo doesn't have Entire enabled, or
-`entire rewind --list` succeeds with zero checkpoints, `--deep` falls back to
-`.learnings/`-only mode and reports the exact limitation in the gap report. An empty checkpoint list
-is not evidence that no sessions occurred.
-
-### What to extract from a trace
-
-For each checkpoint within the time window, parse the raw transcript and look for:
-
-1. **Tool call repetition** — same tool + similar args > 3 times → likely a retry loop. Pattern-key: `retry-loop.<tool>`
-2. **User correction markers** — user messages containing "no", "wrong", "actually", "instead" immediately after an agent action → Pattern-key: `correction.<area>`
-3. **Error patterns in tool output** — error, failed, Traceback, etc. are candidate signals, not proof of failure; corroborate with the recorded tool status → Pattern-key: `error.<category>`
+1. **Tool call repetition / CI churn** — same tool + similar args > 3 times, or repeated fixup commits/reruns on the same failure → Pattern-key: `retry-loop.<tool>`
+2. **User correction markers** — user messages or PR review comments saying "no", "wrong", "actually", "instead" after an agent action → Pattern-key: `correction.<area>`
+3. **Error patterns in tool or CI output** — error, failed, Traceback, etc. are candidate signals, not proof of failure; corroborate with recorded exit/check status → Pattern-key: `error.<category>`
 4. **Handoff triggers** — context-surfing exit events and which drift signals fired → Pattern-key: `drift.<signal>`
-5. **Approach changes** — agent switching strategy mid-task without explicit pivot → Pattern-key: `approach-switch.<domain>`
-6. **Token anomalies** — sessions with token count > 2x the median for similar task types → Pattern-key: `cost.<task-type>`
+5. **Approach changes & reverts** — agent switching strategy mid-task without explicit pivot, or follow-up revert/fix PRs → Pattern-key: `approach-switch.<domain>`
+6. **Efficiency anomalies** — sessions with disproportionate turns/cost vs output (when exposed by the host) → Pattern-key: `cost.<task-type>`
 
-Each finding is normalized to the same taxonomy as self-improvement (`harden.input_validation`, `simplify.dead_code`, etc.) where possible. Preserve the trace source, checkpoint, session, and task lineage needed to deduplicate it against `.learnings/` evidence.
+Each finding is normalized to the same taxonomy as self-improvement (`harden.input_validation`, `simplify.dead_code`, etc.) where possible. Preserve the source type, stable session/PR/commit ID, and task lineage needed to deduplicate it against `.learnings/` evidence.
 
 ### How the two sources merge in the gap report
 
@@ -266,33 +254,29 @@ promotion_ready:
     recurrence_count: 5
     sources:
       - .learnings/LEARNINGS.md (3 entries)
-      - entire:traces (5 occurrences across 4 sessions)
-    confidence: high  # appears in both sources
+      - session-history (2 occurrences across 2 sessions)
+      - git-provider (2 PR review comments across 2 PRs)
+    confidence: high  # appears in both explicit learnings and history
     evidence:
       - "LRN-20260401-001: Missing bounds check on pagination"
-      - "entire:1ca16f9b: Retry loop on /api/search — pageSize rejected 4 times"
-      - "entire:8bf2e4cd: User correction 'validate before DB query'"
-    entire_checkpoints:
-      - 1ca16f9bb3801ee2a02f2384f31355a54b81ea00
-      - 8bf2e4cd63d01040b38df07c43f73e0f15d05ac9
+      - "session:T-019d01b5: Retry loop on /api/search — pageSize rejected 4 times"
+      - "pr:#142: Review comment 'validate before DB query'"
+    source_refs:
+      - session:T-019d01b5
+      - pr:#142
 ```
 
-A pattern in both sources is higher confidence than one from either alone. A pattern only in `.learnings/` might be over-logged by a diligent agent. A pattern only in traces might be noise. The overlap is where the signal is strongest.
+A pattern in both `.learnings/` and session/git history is higher confidence than one from either alone. A pattern only in `.learnings/` might be over-logged by a diligent agent. A pattern only in history might be noise. The overlap is where the signal is strongest.
 
-### Trace source compatibility
+### Source compatibility
 
-The default implementation targets Entire (v0.5.4+) via the `entire rewind --list` and `entire explain` commands. The concept is source-agnostic — a documented Claude, Copilot, Codex, or other session source may be used when the environment exposes:
+Any documented native agent session history or git provider source may serve as a `--deep` history source when the environment exposes:
 
-- A list of recent checkpoints (with id, timestamp, session id)
-- The ability to read a checkpoint's transcript
-- Timestamps for cadence filtering
+- A way to list or search recent sessions, PRs/MRs, or commits within a date window (with stable ID and timestamp)
+- The ability to read the session transcript, review comments, or diff/check details
+- Stable task, session, or PR lineage for deduplication
 
-...can serve as a trace source. Adapters for other capture tools can be added in `scripts/` or via gh-aw `mcp-scripts`.
-
-Do not scrape arbitrary private transcript locations or invent an adapter when no documented source
-is available. Any adapter must emit the same stable task/session/source lineage and occurrence
-fingerprints used by Step 2. Report unsupported or empty sources instead of treating them as
-independent evidence.
+Do not scrape undocumented private transcript locations or install third-party capture adapters when no documented source is available. Any source must emit the same stable task/session/source lineage and occurrence fingerprints used by Step 2. Report unsupported or empty sources instead of treating them as independent evidence.
 
 ## Persistence
 
@@ -309,5 +293,5 @@ Each promotion candidate in the gap report includes a `tracker` field set to the
 - Does not create evals (that's eval-creator)
 - Does not fix code or run tests
 - Does not replace human judgment for ambiguous patterns
-- Does not run `--deep` trace analysis per-session — only on cadence or explicit invocation
-- Does not require Entire — falls back to `.learnings/`-only mode when trace source is unavailable
+- Does not run `--deep` history analysis per-session — only on cadence or explicit invocation
+- Does not require any third-party session capture tool — falls back to `.learnings/`-only mode when session/provider history sources are unavailable

@@ -99,47 +99,31 @@ At activation, load the smallest useful anchor:
 2. The applicable agent instruction file(s)
 3. The approved intent frame and plan, when present
 4. A prior handoff, when resuming
-5. The current session state from Entire, when available
+5. Available native session history or git/provider activity, when relevant
 
 If neither an intent frame nor a plan exists (standalone mode), use the user's original task description combined with project context files as the wave anchor. This is sufficient — the skill degrades gracefully, not catastrophically.
 
-### Entire CLI Integration
-
-Entire CLI ([github.com/entireio/cli](https://github.com/entireio/cli)) provides persistent session state that serves as external ground truth for drift checks and handoff files.
-
-At activation, detect Entire:
-
-```bash
-entire status 2>/dev/null
-```
-
-- If it succeeds and the active host adapter supports the relevant lifecycle
-  events, Entire captures those supported events passively via hooks. Do not
-  infer full transcript or checkpoint coverage from `entire status` alone.
-  Use `entire status` and `entire explain --session <id>` to inspect available
-  state and record unsupported host coverage explicitly.
-- If unavailable or failing, record the optional integration as unavailable
-  with the bounded reason, then continue without it. Use the intent frame and
-  plan file as the wave anchor instead. Do not turn optional telemetry failure
-  into a delegation or policy denial, and do not repeatedly retry or nag about
-  installation.
+### External Session State and Anchors
 
 The **wave anchor** is not held mentally. It is built from whatever external, persistent artifacts are available — every drift check reads from them directly, never from reconstructed memory.
 
+When checking ground truth during a long session or writing a handoff, rely on:
+
+- The approved intent frame, plan file, and project instruction files on disk
+- Git state (`git status`, `git diff`, recent commits) and git provider context (PRs, issues, review comments)
+- Native session or thread history exposed by your coding agent, when available (do not install third-party session capture adapters or scrape private local stores)
+
 ### Handoffs become learning signals
 
-When context-surfing writes a handoff file on drift exit, a supported host
-adapter may also capture the related `Stop` / `SessionEnd` events in Entire.
-At cadence, `learning-aggregator --deep` reads only the transcript coverage
-that is actually available and extracts:
+Structured handoff files (`.context-surfing/handoff-<slug>-<timestamp>.md`) with predictable section headers make drift exits parseable by `learning-aggregator --deep` alongside native agent session history and git/provider records:
 
 - Which drift signals most commonly trigger handoffs → potential session design issues
 - How many sessions hit drift exit vs completed cleanly → session health baseline
 - What context artifacts were missing when drift occurred → promotion candidates for project instruction files
 
-Structured handoff files (`.context-surfing/handoff-<slug>-<timestamp>.md`) with predictable section headers make this parseable. You don't need to do anything special — just keep the handoff format consistent.
+You don't need to do anything special — just keep the handoff format consistent.
 
-- **Full pipeline:** intent frame + plan file + Entire CLI session state
+- **Full pipeline:** intent frame + plan file + applicable instruction files + repo/session state
 - **Partial pipeline:** whichever of intent frame or plan exists, plus the applicable instruction file
 - **Standalone:** the user's original task description + the applicable instruction file
 
@@ -211,7 +195,7 @@ This is an inherent limitation of self-monitoring. Mitigate it with external gro
    - If traceability is unclear, do not just "stop" — enter the Recovery Protocol below. "Stop" without a named next branch defaults to whichever shape is cheapest, which is usually silently continuing.
 
    **Anchor mutability:** If a context file has been modified mid-session, the pre-commit check uses the latest version of the file, not the activation-time snapshot. Re-read cold.
-2. **Use Entire CLI logs as external memory.** If Entire is available, read back your own session log before non-trivial decisions. Your logged state is more reliable than your recalled state.
+2. **Use external records as memory.** Before non-trivial decisions, check actual repo state (`git status`, `git diff`, commits) and, when available, your agent's native session history or git provider records (PRs, issues). Recorded state is more reliable than recalled state.
 3. **Treat the user as a drift sensor.** If the user expresses confusion, asks "why are you doing that?", or redirects you — treat it as a strong signal regardless of your own assessment.
 
 The weak signals (hedging, verbosity) are more reliably self-detectable precisely because they're behavioral, not factual. Watch for those as early warnings.
@@ -227,7 +211,7 @@ Stop producing output. Re-read whatever wave anchor artifacts are available:
 1. If an intent frame exists, open and read it verbatim (not your memory of it)
 2. If a plan file exists, open and read the relevant section
 3. In standalone mode, re-read the user's original task description and project context files
-4. If Entire CLI is available, read back your session log
+4. Check current git state (`git status`, `git diff`) and any available native session or git provider history
 
 Compare what you're currently doing against what these artifacts say you should be doing.
 
@@ -254,8 +238,8 @@ While context is healthy:
 
 1. **Execute with commitment.** No hedge, no re-litigating decisions already made. The plan is the plan.
 2. **Run the pre-commit anchor check before side-effecting actions.** See the Monitoring Paradox section for the protocol (quote verbatim → state pending action → verify trace-back → on failure enter Recovery Protocol, don't just "stop"). This check is the primary context-quality gate during execution — not a nice-to-have. Scope-level checks are `intent-framed-agent`'s job and fire at different boundaries (see Relationship with intent-framed-agent for cadence separation).
-3. **Track completions.** Log what's done, what's in progress, what's pending as work progresses — not at exit. If Entire CLI is available, use it as the session log. If not, maintain a running status in your output. This feeds the handoff if needed.
-4. **Resist scope creep.** If something interesting but out-of-scope appears, note it (in Entire CLI or in your output) — don't chase it.
+3. **Track completions.** Log what's done, what's in progress, what's pending as work progresses — not at exit. Use your agent's native task/todo tracking when available, or maintain a running status in your output. This feeds the handoff if needed.
+4. **Resist scope creep.** If something interesting but out-of-scope appears, note it in your running status or scope notes — don't chase it.
 
 ---
 
@@ -291,11 +275,11 @@ Structure:
 ## Original Task Description (standalone fallback)
 [copy the user's original task description if no intent frame or plan exists]
 
-## Completed Work (from Entire CLI session state or running output log)
-[pull directly from CLI log or structured output — do not reconstruct from memory]
+## Completed Work (from git state, task log, or running output)
+[pull directly from commits/diffs, task tracker, or structured output — do not reconstruct from memory]
 
-## In Progress at Exit (from Entire CLI session state or running output log)
-[what the session log shows as active at the moment of exit]
+## In Progress at Exit (from working tree, task log, or running output)
+[what git status/diff or the running log shows as active at the moment of exit]
 [include any partial outputs if useful]
 
 ## Pending Work (from plan-interview output — cross-reference session log to confirm what's genuinely not done)
@@ -359,7 +343,7 @@ No handoff file needed for clean completions — just the outputs and a one-line
 - **From plan-interview (optional):** The plan file (`docs/plans/plan-NNN-<slug>.md`). Strengthens the wave anchor when available.
 - **From intent-framed-agent (optional):** The intent frame artifact. Strengthens the wave anchor when available.
 - **From the user (always available):** The original task description. Used as the standalone wave anchor when upstream artifacts are absent.
-- **From Entire CLI (optional):** Session state for progress tracking and external memory.
+- **From repo & native session history (optional):** Git state, git provider records (PRs, issues), and native agent session history for progress tracking and external memory.
 
 ### What this skill produces
 - **For simplify-and-harden:** A "ready" signal on natural completion. Simplify-and-harden picks up from the completed work.

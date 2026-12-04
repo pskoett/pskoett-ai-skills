@@ -46,6 +46,17 @@ def main() -> None:
         assert not (artifact / "skills").is_symlink()
         assert (artifact / "hooks/hooks.json").is_file()
 
+        # Manifests without hooks are valid too.
+        write(selected / "plugin.json", json.dumps({
+            "name": "pskoett-ai-skills", "skills": "skills/"
+        }))
+        no_hooks_dest = Path(temp) / "output-no-hooks"
+        no_hooks_dest.mkdir()
+        no_hooks_manifest, no_hooks_artifact = validator.build_artifact(no_hooks_dest, root)
+        assert "hooks" not in no_hooks_manifest
+        assert (no_hooks_artifact / "skills/sample/SKILL.md").read_text() == "shared skill"
+        assert not (no_hooks_artifact / "hooks").exists()
+
         # Reject both lexical traversal and symlinks outside the repository.
         for invalid in ("../outside", str(Path(temp) / "outside")):
             try:

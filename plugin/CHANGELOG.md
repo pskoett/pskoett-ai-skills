@@ -1,5 +1,17 @@
 # Changelog
 
+## 2.9.2 - 2026-12-04
+
+### Removed
+- **Entire CLI integration**: removed `.entire/` config, `plugin/hooks/` (`hooks.json` and `scripts/entire-wrapper.sh`), `plugin/.copilot-plugin/hooks`, and Entire-specific plugin hook validation.
+
+### Changed
+- **General session & git history guidance**: updated `learning-aggregator` (`--deep` mode and evals), `context-surfing`, `intent-framed-agent`, and `skill-pipeline` to rely on native coding-agent session history and git/provider records instead of a third-party capture CLI.
+- **Copilot plugin validation**: made `hooks` optional in `scripts/validate-plugin.py` while continuing to validate declared plugin hook assets when present.
+- **Version alignment**: bumped native, portable, and marketplace manifests to `2.9.2` and synchronized generated skill bundles and managed `.agents/skills/` installations.
+
+---
+
 ## 2.9.1 - 2026-12-03
 
 ### Changed

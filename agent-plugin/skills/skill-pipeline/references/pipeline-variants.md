@@ -55,7 +55,7 @@ Full pipeline (Large/Long-running):
 
 ### Wave Anchor Composition
 
-- **Full pipeline:** intent frame + plan file + Entire CLI session state (if available)
+- **Full pipeline:** intent frame + plan file + applicable instruction files + repo/session state (if available)
 - **Partial pipeline:** whichever of intent frame or plan exists, plus the applicable instruction file
 - **Standalone:** user task description + the applicable instruction file
 

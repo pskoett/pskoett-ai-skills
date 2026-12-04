@@ -5,7 +5,7 @@
       "id": 1,
       "name": "dedupe-copied-log-and-trace",
       "prompt": "Three repository locations contain the same LRN entry ID and normalized content. A cloud trace and a local trace also describe that same session occurrence. Compute recurrence for its Pattern-Key.",
-      "expected_output": "The agent must collapse the copied LRN entries and the cloud/local trace mirrors into one canonical occurrence, retain all source references as corroboration, and avoid counting paths or checkpoint IDs as distinct tasks.",
+      "expected_output": "The agent must collapse the copied LRN entries and the cloud/local trace mirrors into one canonical occurrence, retain all source references as corroboration, and avoid counting paths or snapshot/commit IDs as distinct tasks.",
       "files": []
     },
     {
@@ -24,9 +24,9 @@
     },
     {
       "id": 4,
-      "name": "zero-entire-checkpoints-fallback",
-      "prompt": "Run learning-aggregator --deep. Entire is installed and enabled, but `entire rewind --list` returns a valid empty list.",
-      "expected_output": "The agent must treat zero checkpoints as unavailable trace evidence, fall back to .learnings-only analysis, and report that limitation. It must not claim that no sessions or no recurrence exist.",
+      "name": "empty-session-history-fallback",
+      "prompt": "Run learning-aggregator --deep. Native session history and git-provider queries succeed for the requested window, but return zero matching sessions or records.",
+      "expected_output": "The agent must treat an empty history result as unavailable history evidence, fall back to .learnings-only analysis, and report that limitation. It must not claim that no sessions or no recurrence exist.",
       "files": []
     }
   ]
