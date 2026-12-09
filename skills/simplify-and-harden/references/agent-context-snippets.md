@@ -47,9 +47,9 @@ configuration, workflow, permission, deployment, or security-policy changes.
   and proposed fix. Wait for explicit approval before proceeding.
 
 **Pass 3 -- Document:**
-- Add up to 5 single-line comments on non-obvious decisions you made during
-  implementation. If a future reader would need more than 5 seconds to understand
-  why something exists, comment it.
+- Prefer clear names, types, and checks over comments. Add at most 5 single-line
+  comments only for irreducible "why" invariants code cannot express; do not
+  comment workarounds or hacks (flag them in the summary instead).
 
 **Pass 4 -- Re-verify:**
 - Re-run the smallest existing checks that cover every review edit. Do not
@@ -99,8 +99,9 @@ stop, describe the vulnerability with severity and attack vector, propose the
 fix, and ask me to approve.
 
 ### Document
-Add up to 5 brief comments on non-obvious decisions. Especially: workarounds,
-performance choices, and anything that looks wrong but is intentional.
+Prefer clear names, types, and checks over comments. Add at most 5 brief
+comments only for non-obvious invariants or performance tradeoffs code cannot
+express; do not justify workarounds inline (flag them in the summary instead).
 
 ### Re-verify
 Re-run the smallest existing checks that cover every review edit. Do not signal
@@ -140,8 +141,9 @@ the approved acceptance contract requires it and a targeted check can verify
 it. For CI/headless mode, use `simplify-and-harden-ci`. For other changes,
 describe the issue with severity and proposed fix, and ask for approval.
 
-**Document:** Add up to 5 short comments explaining non-obvious decisions in the
-code you wrote. Focus on the "why", not the "what".
+**Document:** Prefer clear names, types, and checks over comments. Add at most
+5 short comments only for non-obvious invariants code cannot express; flag
+workarounds in the summary instead of commenting them.
 
 **Re-verify:** Re-run the smallest existing checks that cover every review
 edit. Do not mark the task done from pre-edit verification.
@@ -171,7 +173,7 @@ requires it and a targeted check can verify it. Otherwise describe the
 vulnerability, severity, and proposed fix, then wait for approval. For
 CI/headless mode, use `simplify-and-harden-ci`.
 
-Document: Up to 5 comments on non-obvious decisions.
+Document: At most 5 comments only for non-obvious invariants code cannot express; do not comment workarounds (flag them in the summary).
 
 Re-verify: Run the smallest existing checks covering every review edit.
 
@@ -200,7 +202,7 @@ Before signaling task completion, review your own work:
    secrets, unsafe error handling. Apply a patch directly only when the
    approved acceptance contract requires it and a targeted check can verify
    it. For CI/headless mode, use `simplify-and-harden-ci`. Otherwise ask first.
-3. Document -- up to 5 comments on non-obvious decisions.
+3. Document -- at most 5 comments only for non-obvious invariants code cannot express; do not comment workarounds (flag them in the summary).
 4. Re-verify -- rerun the smallest existing checks covering every review edit.
 
 Scope: only files you touched. Budget: 20% max additional diff. Simplify is the
@@ -242,7 +244,7 @@ operations/admin tasks, or other non-coding requests.
   explicit approval
 
 **Document:**
-- Add up to 5 short comments for non-obvious decisions
+- Add at most 5 short comments only for non-obvious invariants code cannot express; flag workarounds in the summary instead of commenting them
 
 **Re-verify:**
 - Rerun the smallest existing checks covering every review edit

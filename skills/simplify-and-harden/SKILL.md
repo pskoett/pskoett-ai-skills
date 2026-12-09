@@ -273,16 +273,14 @@ Security patches (not refactors) are prioritized over simplification changes whe
 
 ## Pass 3: Document (Micro-pass)
 
-**Objective:** Capture non-obvious decisions while the agent still remembers why it made them.
-
-This is deliberately lightweight -- not a documentation pass, just decision capture.
+**Objective:** Capture irreducible "why" invariants that code, types, and checks cannot express.
 
 ### Rules
 
-- For any logic that requires more than 5 seconds of "why does this exist?" thought: add a single-line comment explaining the decision
-- For any workaround or hack: add a comment with context and ideally a TODO with conditions for removal
-- For any performance-sensitive choice: note why the current approach was chosen over the obvious alternative
-- Maximum: 5 comments added per task. This is not a documentation sprint.
+- Prefer clear names, types, or tests/lints over comments; zero comments is ideal when the code speaks for itself.
+- Only comment an invariant or performance tradeoff that would take >5 seconds to infer from code and cannot be encoded mechanically.
+- **Do not add comments justifying workarounds or hacks.** Workaround comments look intentional and teach future agents to copy the anti-pattern. Fix the root cause if in scope, or flag the workaround in the summary for follow-up.
+- Maximum: 5 single-line comments per task. This is not a documentation sprint.
 
 ## Pass 4: Re-verify
 
@@ -354,14 +352,11 @@ simplify_and_harden:
         description: "Catch block on L31 logs full request body which may contain PII in production"
 
   document:
-    comments_added: 2
+    comments_added: 1
     locations:
       - file: "src/api/handler.ts"
         line: 78
         comment: "// Pagination uses cursor-based approach instead of offset -- offset breaks when items are deleted between pages"
-      - file: "src/api/handler.ts" 
-        line: 93
-        comment: "// WORKAROUND: Legacy API returns dates as strings without timezone. Assuming UTC until migration completes (see TICKET-1234)"
 
   verification:
     command: "npm test -- src/api/handler.test.ts"
@@ -401,7 +396,7 @@ simplify_and_harden:
     harden_flagged_critical: 1
     harden_flagged_advisory: 1
     harden_rejected_by_user: 0
-    comments_added: 2
+    comments_added: 1
     total_additional_lines: 18
     budget_utilization: "12.7%"
     human_prompts_shown: 3
@@ -529,7 +524,7 @@ After completing the task, run the Simplify & Harden review:
    exposed secrets, and error handling problems. Apply a patch directly only
    when the approved acceptance contract requires it and a targeted check can
    verify it. Otherwise describe the issue with severity and ask for approval.
-4. Document: Add up to 5 comments on non-obvious decisions.
+4. Document: Add at most 5 brief comments only for non-obvious invariants code/types cannot express; flag workarounds in the summary instead of commenting them.
 5. Re-verify: Run the smallest existing checks that cover all review edits.
 6. Output a summary of what you changed, what you flagged, what you left
    alone, and the verification evidence.
@@ -587,7 +582,7 @@ Without constraints, agents will use review passes as license for unbounded refa
 They require different mindsets. Simplify asks "is this the clearest expression of my intent?" while Harden asks "how could this be exploited?" Conflating them leads to mediocre results on both. Running them sequentially also lets us prioritize security fixes when budget is tight.
 
 **Why the document micro-pass?**
-Agents are terrible at documenting their reasoning unprompted. Humans reviewing agent-generated code consistently report that the biggest friction is understanding *why* a choice was made. Five comments is a trivial cost for enormous review-time savings.
+Reviewers need to know *why* a non-obvious invariant or tradeoff exists when code and types cannot express it. Workaround comments are intentionally excluded: justifying a hack inline makes it look approved and causes future agents to replicate it.
 
 ## Future Considerations
 
