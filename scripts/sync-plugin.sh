@@ -14,4 +14,7 @@
 set -e
 
 REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+if ! python3 -c 'import yaml' 2>/dev/null && command -v uv >/dev/null; then
+  exec uv run --quiet --with PyYAML==6.0.3 -- python3 "$REPO_ROOT/scripts/sync_plugin.py" "$@"
+fi
 exec python3 "$REPO_ROOT/scripts/sync_plugin.py" "$@"

@@ -40,12 +40,16 @@ pinned uv environment passed the import probe, both packaging regression
 scripts, both distribution validators, and verify-gate regeneration. The
 isolated PR worktree remained clean after regeneration.
 
+On 2026-12-09, morpheus and eval-creator edits hit the same missing `yaml`
+import. The pinned uv environment synced both skills, and the sync regression
+checks, the package validator, and skill-tester all passed.
+
 ### Metadata
 - Related Files: scripts/sync_plugin.py, scripts/validate-agent-plugin.py
 - Pattern-Key: env.plugin_validation_python_dependencies
-- Recurrence-Count: 4
+- Recurrence-Count: 5
 - First-Seen: 2026-10-05
-- Last-Seen: 2026-10-27
+- Last-Seen: 2026-12-09
 - See Also: https://ampcode.com/threads/T-01a1745a-d748-76f8-840f-3df0e1fe6be8
 
 ### Context Maintenance
@@ -53,13 +57,13 @@ isolated PR worktree remained clean after regeneration.
 - Decay-Rate: medium, recheck when the Python environment or validation dependencies change
 - Authority: scripts/sync_plugin.py imports and executed validation; Owner: repository maintainer
 - Revalidation: run sync and package checks with the README's pinned dependencies; report unavailable tooling rather than skipping checks
-- Validation: verified; Last-Validated: 2026-10-27; Evidence: sync and package validation exited 0
-- Disposition: retain; Application: applied as a task-local command workaround
+- Validation: verified; Last-Validated: 2026-12-09; Evidence: sync and package validation exited 0
+- Disposition: externalized; Application: `scripts/sync-plugin.sh` now falls back to the pinned uv environment when `yaml` is missing
 
 ### Handoff
 - Promotion Target: project validation guidance, pending human approval
 - Distilled Rule: Run plugin sync and validation in an isolated `uv run --with PyYAML==6.0.3 --with jsonschema==4.25.1` environment when the default interpreter lacks those dependencies.
-- Approval: pending; no instruction-file promotion applied
+- Approval: superseded on 2026-12-09; the owner asked to fix it in the sync wrapper instead of promoting a rule
 
 ---
 
