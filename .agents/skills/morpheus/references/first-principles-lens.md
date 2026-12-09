@@ -74,6 +74,9 @@ Once they choose, the agent commits without second-guessing.
 | "We can't change X because it's always been like that" | Confusing convention with physics | Check actual callers/contracts; simplify X if nothing truly locks it |
 | "Just give me a manual checklist / doc for this" | Disbelief that it can be automated | Build the script, check, or tool that enforces it automatically |
 | "Keep the old broken behavior behind a flag" | Fear of clean cutover | Confirm whether anything still needs the old path; delete dead weight if not |
+| "Add a layer / adapter to work around X" | Assuming ambition means adding | Check whether deleting or collapsing X removes the problem entirely |
+| "Make it a bit faster" / "shave some time off" | Incremental-tuning habit | Ask what a 10x or 100x version would require; that usually names the real bottleneck |
+| "Add a test for this bug" | Treating the bug as one case | Name the invariant the bug broke and test it across inputs (property test) |
 
 ## When NOT to Challenge
 

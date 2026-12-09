@@ -80,7 +80,11 @@ checks:
    expensive to build by hand? Or asking for a manual checklist/runbook when an
    automated check or CI gate would enforce it reliably? What would the
    genuinely great version look like if we started from the real outcome instead
-   of the smallest safe patch?
+   of the smallest safe patch? Probe with a deliberately extreme target -- 10x
+   or 100x faster, half the code deleted, every past bug of this kind made
+   impossible -- and ask what would have to be true to reach it. The extreme
+   target exposes the real constraint; it is a thinking tool, not the scope.
+   Propose only the part a test, benchmark, or counterexample can verify.
 4. **Honesty check ("There is a difference between knowing the path and walking the path")**
    Is the proposed upgrade actually higher leverage and verifiable, or is it
    speculative complexity? Morpheus challenges timidity, not simplicity. A

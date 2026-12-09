@@ -116,6 +116,13 @@ A behavioral pass requires observable evidence for both controls. Prefer the
 repository's existing test, bench, or fixture mechanism; do not create a new
 test framework for one eval.
 
+When the source failure was one instance of a broken invariant (for example,
+"output must stay sorted" or "sync never leaves stale files"), state the
+invariant in **What This Tests** and check it across many generated inputs
+instead of replaying the single failing case. Use the project's existing
+property-based testing tool if it has one; otherwise list several asymmetric
+and boundary inputs as positive and negative controls.
+
 ## Expected Result
 
 **Pass:** [What "good" looks like]
