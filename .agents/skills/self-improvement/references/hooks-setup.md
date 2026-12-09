@@ -16,10 +16,13 @@ do not write logs, modify tool results, or guarantee learning capture.
 
 ## Requirements and Paths
 
-`activator.sh` needs Bash. `error-detector.sh` needs Bash and **Python 3**; it uses
-one JSON parser, not a jq fallback. Install dependencies in the environment where
-the agent runs. The shell examples below target Linux/macOS or a compatible Bash
-environment; they are not native Windows PowerShell scripts.
+Both `activator.sh` and `error-detector.sh` need Bash and **Python 3**; they use
+one JSON parser, not a jq fallback. `activator.sh` filters `UserPromptSubmit`
+prompts and stays silent on routine turns unless the prompt signals a
+correction, failure/bug fix, or explicit learning capture request. Install
+dependencies in the environment where the agent runs. The shell examples below
+target Linux/macOS or a compatible Bash environment; they are not native Windows
+PowerShell scripts.
 
 With explicit project-scoped installation (see [installation.md](installation.md)):
 

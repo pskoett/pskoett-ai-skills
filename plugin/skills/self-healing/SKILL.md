@@ -309,7 +309,7 @@ Then `self-improvement` (or a learning aggregator) takes over following its cons
 ## Best practices
 
 1. **Heal eagerly, file always.** Even abandoned heals teach the next agent what doesn't work.
-2. **Verify before persist.** The non-negotiable rule.
+2. **Verify before persist.** Re-run the failing operation before marking a heal `verified`.
 3. **Minimal and reversible patches.** A 3-line fix is a heal; a 300-line refactor is a feature.
 4. **Stable Pattern-Keys.** `env.node_version_mismatch` is reusable; `fixed_the_thing_on_tuesday` isn't.
 5. **Reference, don't duplicate.** Cross-link related HEAL/LRN/ERR via See Also.

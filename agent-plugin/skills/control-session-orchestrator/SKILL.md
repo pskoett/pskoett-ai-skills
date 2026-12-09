@@ -79,7 +79,7 @@ re-reading prose.
 
 ### Worker result block
 
-Every worker MUST end its report with a fenced ` ```json ` block tagged `control-result`. The control
+Every worker ends its report with a fenced ` ```json ` block tagged `control-result`. The control
 session reads this block (never the surrounding prose) to update state, dedup, and decide routing.
 
 ```json control-result
@@ -165,7 +165,7 @@ Rules:
   external schema.
 - `batch_guard` records the pilot and normalized failure signatures for a homogeneous
   external-service batch. `service_key` identifies the shared dependency, not an individual item.
-- dropped/failed units MUST carry a reason in `open_followups`.
+- dropped/failed units carry a reason in `open_followups`.
 
 This manifest is what a fresh control session rehydrates from (Step 0).
 
@@ -394,13 +394,13 @@ For PR-bound work, keep the control session responsible for final PR readiness a
 - Do not assume a named app connector exists; discover it and fall back honestly.
 - Do not silently create branches, commits, pushes, or PRs; follow the user's consent and repo rules.
 - Do not ask workers to share secrets or sensitive data across sessions.
-- Worker subagents are leaf helpers — they MUST NOT create or steer further persistent sessions. The
+- Worker subagents are leaf helpers — they must not create or steer further persistent sessions. The
   hierarchy is exactly two levels (control -> worker -> subagents); a worker that needs another full
   workstream reports that need to control.
 - Enforce the concurrency and total-fan-out caps; never exceed them silently. Dropped, skipped, or
-  failed units MUST be recorded with a reason (no silent truncation).
+  failed units are recorded with a reason (no silent truncation).
 - Pilot large homogeneous external-service batches and pause repeated shared failure signatures.
-- If using an in-place checkout, be extra careful: other user-owned changes may already exist.
+- When using an in-place checkout, check `git status` first because other user-owned changes may already exist.
 - If the plan changes materially, update the user and the workers before continuing.
 
 ## Recommended reporting format

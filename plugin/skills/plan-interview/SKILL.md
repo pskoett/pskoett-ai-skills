@@ -3,7 +3,7 @@ name: plan-interview
 description: 'Ensures alignment between user and agent during feature/spec planning through a structured interview process.
 
 
-  Strictly explicit opt-in: use ONLY when the user directly invokes /plan-interview before implementing a new feature, refactoring, or other non-trivial implementation task. Never auto-invoke or recommend by default. The skill runs an upfront interview to gather requirements across technical constraints, scope boundaries, risk tolerance, and success criteria before any codebase exploration.
+  Strictly explicit opt-in: use ONLY when the user directly invokes /plan-interview before implementing a new feature, refactoring, or other non-trivial implementation task. Never auto-invoke or recommend by default. The skill runs a focused requirements interview across technical constraints, scope boundaries, risk tolerance, and success criteria to resolve ambiguity before writing a plan.
 
 
   Do NOT use this skill unless explicitly invoked via /plan-interview, or for pure research/exploration tasks, simple bug fixes, or standard work handled by morpheus + intent-framed-agent.'
@@ -43,7 +43,11 @@ User calls `/plan-interview <task description>`.
 
 ## Interview Process
 
-### Phase 1: Upfront Interview (Before Exploration)
+### Phase 1: Focused Interview
+
+Do a quick repo scan first if it avoids asking questions the codebase already
+answers (existing stack, patterns, or file layout). Ask only what genuinely
+needs human judgment.
 
 Check for the host's structured question tool (`ask_user`,
 `AskUserQuestion`, or an equivalent). Use it for focused questions that the
@@ -53,9 +57,10 @@ response. Do not fall back to plain chat merely because the host uses a
 different tool name. Respect the host schema: if the tool accepts only one
 question per call, ask the domains sequentially rather than bundling them.
 
-#### Required Question Domains
+#### Question Domains
 
-Cover ALL four domains before proceeding:
+Check these four domains and ask only about the ones with real ambiguity (skip
+anything already settled by the prompt or codebase):
 
 1. **Technical Constraints**
    - Performance requirements
@@ -64,7 +69,7 @@ Cover ALL four domains before proceeding:
    - Architecture understanding (if codebase is unfamiliar)
 
 2. **Scope Boundaries**
-   - What's explicitly OUT of scope
+   - What's explicitly out of scope
    - MVP vs full vision
    - Dependencies on other work
 
@@ -156,16 +161,14 @@ Use a **draft -> refine** workflow. Stay in plan space while you are still findi
 
 #### Iterative Plan Refinement Loop (Before User Review)
 
-Run 1..N refinement passes depending on complexity. For each pass:
+Run 1..N refinement passes depending on complexity (skip extra passes when the
+draft is already clear and complete). For each pass:
 
-1. **Fresh-eyes start (mandatory):** Re-read the interview answers, constraints, success criteria, and the current draft plan with "fresh eyes" before revising anything.
-2. Check for contradictions, missing edge cases, integration risks, and vague implementation steps.
-3. Improve architecture, sequencing, and reliability where it clearly helps users.
-4. Strengthen the testing and validation plan (unit + integration/e2e where applicable, plus useful diagnostics/logging).
-5. Verify feature preservation:
-   - **Do NOT oversimplify**
-   - **Do NOT remove agreed features or functionality** unless the user explicitly approves a scope reduction
-6. Record a short per-pass summary: what changed and why.
+1. Check the draft against the interview answers, constraints, and success criteria for contradictions, missing edge cases, integration risks, and vague implementation steps.
+2. Improve architecture, sequencing, and reliability where it clearly helps users.
+3. Strengthen the testing and validation plan (unit + integration/e2e where applicable, plus useful diagnostics/logging).
+4. Preserve agreed scope: do not oversimplify or drop agreed features without user approval.
+5. Record a short per-pass summary of what changed and why.
 
 Stop iterating when any of the following is true:
 - Two consecutive passes produce no material improvements
@@ -186,7 +189,7 @@ Reusable prompt templates for the refinement loop and multi-plan synthesis live 
 
 #### Required Elements
 
-Every plan MUST include:
+Include these sections in every plan:
 
 ```markdown
 ## Success Criteria
@@ -254,7 +257,7 @@ If user wants quick planning, use **draft + refine**:
 1. Perform task-focused codebase search
 2. Generate draft plan
 3. Run abbreviated interview to refine
-4. Run exactly one **fresh-eyes** refinement pass (preserve functionality, tighten steps, add test/validation coverage)
+4. Run one targeted refinement pass (preserve functionality, tighten steps, add test/validation coverage)
 
 ## Resume Support
 
@@ -268,7 +271,7 @@ AskUserQuestion: "I found an existing partial plan. Would you like to:"
 - "Start fresh with a new plan"
 ```
 
-If resuming refinement, first summarize the current plan state and the most recent refinement changes, then continue with the fresh-eyes refinement loop.
+If resuming refinement, first summarize the current plan state and the most recent refinement changes, then continue refining until no material gaps remain.
 
 ## Interoperability with Other Skills
 

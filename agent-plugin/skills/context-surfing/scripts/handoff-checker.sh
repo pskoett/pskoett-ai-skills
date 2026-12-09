@@ -34,12 +34,12 @@ Found ${COUNT} pending handoff file(s) from a previous context-surfing session:
 
 $(echo "$HANDOFF_FILES" | while read -r f; do echo "- $f"; done)
 
-Before starting new work, you MUST:
+Before starting new work:
 1. Read the relevant handoff completely
 2. Reuse its approved plan and intent frame when they remain valid
 3. Run plan-interview only for unresolved requirements or material scope changes
 4. After successful re-entry, run: touch '<handoff-path>.consumed'
 
-Do not ignore pending handoff files — they contain session state from a previous context exit.
+Pending handoff files hold session state from a previous context exit, so resolve or consume them before starting fresh work.
 </context-surfing-handoff>
 EOF

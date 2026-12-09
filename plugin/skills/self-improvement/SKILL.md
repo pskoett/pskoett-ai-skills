@@ -434,7 +434,7 @@ Don't add to .gitignore - learnings become shared knowledge.
 
 ## Hook Integration
 
-Automatic reminders are **opt-in**. Claude Code, Codex CLI, and Copilot have different event and output contracts; see [references/hooks-setup.md](references/hooks-setup.md). Amp loads skills on demand and uses a separate native plugin for per-turn reminders; see [references/amp-setup.md](references/amp-setup.md). Reminders do not write learnings or guarantee capture.
+Automatic reminders are **opt-in**. Claude Code, Codex CLI, and Copilot have different event and output contracts; see [references/hooks-setup.md](references/hooks-setup.md). Amp loads skills on demand and uses a separate native plugin for signal-gated reminders (corrections, failures, or explicit learning requests); see [references/amp-setup.md](references/amp-setup.md). Reminders do not write learnings or guarantee capture.
 
 ## Automatic Skill Extraction
 

@@ -45,7 +45,7 @@ Artifact flow, signal routing, precedence rules, and budget constraints across t
 2. **simplify-and-harden re-entry guard** — The skill does not run twice on the same task. No re-entry loops.
 3. **Plan-interview is strictly explicit opt-in** — Never auto-invoke or recommend by default. Run it only when the user explicitly invokes `/plan-interview`.
 4. **Morpheus shows the door; the user walks through it** — Never silently expand scope from a Morpheus challenge without the user's choice.
-5. **Quality gates are non-negotiable:** clean compile, tests pass, observable acceptance criteria hold, and audit-driven edits are re-verified.
+5. **Quality gates stay enforced:** clean compile, tests pass, observable acceptance criteria hold, and audit-driven edits are re-verified.
 
 ## Budget Constraints
 
@@ -53,7 +53,6 @@ Artifact flow, signal routing, precedence rules, and budget constraints across t
 |-------|-----------|-------|
 | `session-context` | Default task-wide retrieval and brief | Two search rounds, three sessions read, roughly 600 tokens; reuse on resume |
 | `simplify-and-harden` | Max additional diff | 20% of original diff size |
-| `simplify-and-harden` | Max execution time | 60 seconds |
 | `simplify-and-harden` | Document pass | Max 5 comments |
 
 ## Context File Loading

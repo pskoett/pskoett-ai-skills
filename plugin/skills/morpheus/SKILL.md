@@ -174,7 +174,7 @@ abstractions, flags, or future-proofing, discard it and pass.
 
 ## Guardrails
 
-- **Never unilaterally expand scope.** Showing the door is mandatory when you
+- **Never unilaterally expand scope.** Show the door when you
   see a real ceiling; walking through it is always the user's choice.
 - **Never block Trivial or Small tasks.** Skip Morpheus entirely on Trivial and
   Small tasks unless explicitly invoked via `/morpheus`.

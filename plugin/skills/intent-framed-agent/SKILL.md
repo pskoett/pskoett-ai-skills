@@ -225,11 +225,9 @@ first, then resume scope monitoring in the next session.
 
 **Cadence separation:** Intent Checks fire at scope boundaries — before
 touching a new area/file, before starting a new logical work unit, when the
-current action feels tangential. Context-surfing's pre-commit anchor check
-fires at side-effecting-action moments — specific tool calls, writes,
-commits, commit-level output. Don't run both in the same beat: if an Intent
-Check has just fired and resolved cleanly, the next side-effecting action
-inside the same work unit doesn't need a fresh anchor check — you already
+current action feels tangential. Context-surfing checks fire when concrete
+drift signals appear or before major milestones/commits — not on every tool
+call or file write. If an Intent Check just resolved cleanly, you are already
 re-grounded.
 
 ### What this skill produces

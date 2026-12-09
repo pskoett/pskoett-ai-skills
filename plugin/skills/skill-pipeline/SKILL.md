@@ -164,7 +164,7 @@ Not just which skills — how deep each goes:
 | Context-surfing | - | - | Active | Critical (exit protocol ready) | Per Large/Long-running unit |
 | Verify-gate | Compile + test + E2E proof | Compile + test + E2E proof | Compile + test + lint + E2E proof (with screenshots if visual) | Compile + test + lint + E2E proof (with screenshots if visual) | Per unit + combined E2E proof |
 | Self-healing | On failure (file HEAL) | On failure (file HEAL) | On failure + recurrence check | On failure + recurrence check | On failure per unit |
-| S&H budget | 20% diff, 60s | 20% diff, 60s | 20% diff, 60s | 20% diff, 60s | Per non-trivial unit |
+| S&H budget | 20% diff | 20% diff | 20% diff | 20% diff | Per non-trivial unit |
 | Independent review | - | - | Recommended | Required | Required on combined result |
 | Self-improvement | Error-triggered | Error-triggered | Error + S&H feed | Error + S&H feed | Error + S&H feed |
 

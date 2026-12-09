@@ -18,15 +18,17 @@ The skill description and `AGENTS.md` guide when the model should load it.
 That is instruction-driven activation, not an automatic shell failure detector.
 Claude frontmatter hooks and Copilot hook JSON do not register Amp events.
 
-## Optional Per-Turn Plugin
+## Optional Signal-Gated Plugin
 
-A native Amp plugin can return a hidden context message from `agent.start`,
-which fires when a user submits an initial prompt or reply. It should remind the
-agent to evaluate relevant corrections and discoveries before finishing, route
-active failures to self-healing when available, and avoid duplicate or sensitive
-records. The skill remains a separate installation.
+A native Amp plugin can listen to `tool.result` and `agent.start` to return a
+hidden context message only when a turn is likely to produce a reusable learning
+— a user correction, a failure/debugging prompt, an explicit learning/skill
+request, or a prior tool failure in the same thread — while staying silent on
+routine prompts and Ship/Push workflows. The skill remains a separate
+installation.
 
-Use a single root `self-improvement.ts` file in a **User Plugins** repository for
+Use the reference implementation in `amp-plugin/self-improvement.ts` as a single
+root `self-improvement.ts` file in a **User Plugins** repository for
 cross-machine use. Discover the writable repository with:
 
 ```bash
@@ -41,27 +43,17 @@ to avoid duplicate reminders. Global plugins do not become active until committe
 and pushed with the user's approval. New threads load the published version;
 existing threads need `reload_plugins`.
 
-The handler uses this API shape:
+The handler listens on `tool.result` (to note tool errors and non-zero shell
+`exitCode` results per thread, without mutating tool results) and `agent.start`
+(returning `{ message: { content, display: false } }` only when a signal
+matches, and returning `{}` on routine prompts). See
+`amp-plugin/self-improvement.ts` for the full source.
 
-```typescript
-import type { PluginAPI } from '@ampcode/plugin'
-
-export const description = 'Adds a per-turn self-improvement reminder.'
-
-export default function (amp: PluginAPI) {
-  amp.on('agent.start', () => ({
-    message: {
-      content: 'Before finishing, evaluate relevant learnings with the self-improvement skill when available. Use self-healing for active recovery. Avoid duplicate entries and secrets; do not force a log when there is no useful learning.',
-      display: false,
-    },
-  }))
-}
-```
-
-Return the message from the event handler. Do not append thread messages, start
-another agent turn, or alter tool results. The plugin itself needs no filesystem,
-shell, network, or logging access. It cannot guarantee that the model records a
-learning, and it must not silently install a missing skill or promote guidance.
+Return the message from the event handler only when warranted. Do not append
+thread messages, start another agent turn, or alter tool results. The plugin
+itself needs no filesystem, shell, network, or logging access. It cannot
+guarantee that the model records a learning, and it must not silently install a
+missing skill or promote guidance.
 
 ## Verification
 

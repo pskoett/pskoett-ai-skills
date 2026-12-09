@@ -4,12 +4,10 @@ Reusable prompt templates for improving plans in `plan-interview` without tool-s
 
 Use these as starting points. Adapt wording to the task, repo, and user constraints.
 
-## Template 1: Single Fresh-Eyes Refinement Pass
+## Template 1: Single Targeted Refinement Pass
 
 ```text
-Carefully re-read the interview answers, constraints, success criteria, and the current plan with fresh eyes before making any revisions.
-
-Review the plan for:
+Review the current plan against the interview answers, constraints, and success criteria for:
 - contradictions or unclear assumptions
 - missing edge cases and failure modes
 - weak sequencing or risky implementation order
@@ -17,7 +15,7 @@ Review the plan for:
 - missing or weak test strategy (unit/integration/e2e where applicable)
 - weak validation/diagnostics/logging guidance
 
-Make the plan better, but do NOT oversimplify and do NOT remove agreed features or functionality unless explicitly approved.
+Improve the plan without oversimplifying or removing agreed features unless explicitly approved.
 
 Output:
 1) A short summary of what changed and why
@@ -29,17 +27,12 @@ Output:
 ```text
 We are staying in plan space to improve execution quality before implementation.
 
-Run one refinement pass on the current plan.
-
-Fresh-eyes start (mandatory):
-Re-read the interview answers, constraints, success criteria, and the current plan with fresh eyes before editing.
-
-Goals for this pass:
+Run one refinement pass on the current plan against the interview answers, constraints, and success criteria:
 1. Find contradictions, ambiguity, and missing edge cases
 2. Improve architecture and sequencing where it clearly helps users
 3. Strengthen testing and validation coverage (unit + integration/e2e where applicable)
 4. Add or improve diagnostics/logging guidance for debugging failures
-5. Preserve functionality (do NOT oversimplify, do NOT drop agreed scope)
+5. Preserve agreed scope (do not oversimplify or drop agreed features)
 
 At the end of the pass, provide:
 - material improvements made
@@ -55,25 +48,23 @@ Stop when changes are mostly wording/style or when two consecutive passes produc
 Before refining the plan further, refresh context:
 1. Re-read AGENTS.md and README.md (if present and relevant)
 2. Re-check the codebase architecture and integration points relevant to this plan
-3. Summarize the key constraints/conventions that must shape the plan
+3. Summarize the key constraints/conventions that shape the plan
 
-Then run a fresh-eyes refinement pass on the plan using those constraints.
-
-Do not rewrite the project or expand scope unnecessarily. Improve the plan within the agreed goals.
+Then refine the plan using those constraints without rewriting the project or expanding scope unnecessarily.
 ```
 
 ## Template 4: Multi-Plan Synthesis ("Best of All Worlds")
 
 ```text
-I have multiple competing plans for the same task. Carefully analyze them with an open mind and be intellectually honest about what each one does better than the current plan.
+I have multiple competing plans for the same task. Analyze them honestly for what each does better than the current plan.
 
-Then update the current plan to create a single superior hybrid plan that:
+Then update the current plan into a single hybrid plan that:
 - preserves the agreed scope and features
 - integrates the best architecture and sequencing ideas
 - improves reliability, testability, and observability
 - keeps risks and tradeoffs explicit
 
-Do NOT oversimplify and do NOT drop functionality unless explicitly approved.
+Do not oversimplify or drop agreed functionality without approval.
 
 Output:
 1) A concise synthesis summary (what improved and why)
@@ -84,7 +75,7 @@ Output:
 ## Template 5: Plan Improvement Review (Diff-Oriented)
 
 ```text
-Carefully review the entire plan with fresh eyes and propose your best revisions to improve architecture, robustness, reliability, performance, and usefulness.
+Review the plan and propose revisions to improve architecture, reliability, performance, and usefulness.
 
 For each proposed change:
 1. Explain the rationale and expected benefit
@@ -92,7 +83,6 @@ For each proposed change:
 3. Show the git-diff style change versus the original plan
 
 Guardrails:
-- Do NOT oversimplify
-- Do NOT remove agreed features/functionality without approval
+- Do not oversimplify or remove agreed functionality without approval
 - Include test strategy and validation/diagnostics impacts where relevant
 ```

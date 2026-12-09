@@ -21,8 +21,8 @@ For headless/CI execution, use `simplify-and-harden-ci`.
 ## Post-Completion: Simplify & Harden
 
 After completing any coding task, run the Simplify & Harden review before
-signaling done. This is mandatory for non-trivial code changes and high-impact
-configuration, workflow, permission, deployment, or security-policy changes.
+signaling done for non-trivial code changes and high-impact configuration,
+workflow, permission, deployment, or security-policy changes.
 
 **Scope:** Only review files you modified in this task. Do not touch adjacent code.
 
@@ -73,7 +73,6 @@ the Simplify & Harden review on your own work.
 ### Rules
 - Only review files you touched in this task
 - Budget: max 20% additional diff on top of what you already changed
-- Time: spend no more than 60 seconds on the review
 
 ### Simplify
 Your default action is lightweight cleanup. Apply only changes proven
@@ -124,7 +123,7 @@ After completing a coding task, perform a self-review before marking the task
 as done. Review high-impact configuration and policy changes too. This review
 has four phases.
 
-**Simplify:** Look at the code you just wrote with fresh eyes. Your default
+**Simplify:** Review the diff you wrote. Your default
 action is cleanup. Apply only changes proven behavior-preserving. Naming,
 control-flow, visibility, API, policy, permission, deployment, and security
 changes require approval when their effect is observable or uncertain. For

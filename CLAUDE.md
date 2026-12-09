@@ -140,7 +140,7 @@ Agent Plugins 1.0 standardizes skills and MCP configuration, not native hooks or
 When a command, test, build, or external call fails mid-task — or when the agent needs a helper that doesn't exist yet:
 
 1. Run `skills/self-healing/SKILL.md` to diagnose, patch, verify, and file a `HEAL-` entry to `.learnings/HEALS.md`.
-2. Mandatory verify before persist — re-run the failing operation; only `verified` if it passes. Use `pending-verify` honestly when sandboxed; use `abandoned` when the fix can't be made to work.
+2. Verify before persist — re-run the failing operation; only `verified` if it passes. Use `pending-verify` honestly when sandboxed; use `abandoned` when the fix can't be made to work.
 3. Most heals are recurrences — search `HEALS.md` by `Pattern-Key` first; increment `Recurrence-Count` on the existing entry rather than creating a duplicate.
 4. At `Recurrence-Count >= 3` across distinct tasks, append a `Handoff` block to flag the entry for promotion via self-improvement.
 

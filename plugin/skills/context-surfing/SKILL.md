@@ -66,7 +66,7 @@ They are complementary, not redundant. An agent can be perfectly on-scope while 
 
 **Precedence rule:** If both skills fire simultaneously (an Intent Check and a drift exit at the same time), context-surfing's exit takes precedence. Degraded context makes scope checks unreliable — resolve the context issue first, then resume scope monitoring in the next session.
 
-**Cadence separation:** Intent checks fire at scope boundaries — *"before touching a new area/file, before starting a new logical work unit, when current action feels tangential"* (`intent-framed-agent/SKILL.md`). Context-surfing's pre-commit anchor check fires at side-effecting-action moments — specific tool calls, writes, commits, commit-level output. Don't run both in the same beat: if an Intent Check has just fired and resolved cleanly, the next side-effecting action inside that same work unit doesn't need a fresh anchor check — you already re-grounded.
+**Cadence separation:** Intent checks fire at scope boundaries — *"before touching a new area/file, before starting a new logical work unit, when current action feels tangential"* (`intent-framed-agent/SKILL.md`). Context-surfing checks fire only when concrete drift signals appear or before major milestones/commits — not before every individual tool call or file write. If an Intent Check just resolved cleanly, you are already re-grounded.
 
 ### When to Use the Full Pipeline
 
@@ -159,9 +159,7 @@ Do not scan or load every root Markdown file by default.
 
 ## Drift Detection
 
-Continuously monitor for these signals. Strong signals trigger an immediate exit — the wave is closing out. Weak signals trigger the Recovery Protocol first — the shoulder might still be rideable.
-
-**These signals apply to your own reasoning chain as much as to your emitted output — scan your thinking, not just your text.** Drift originates inside the reasoning trace before it surfaces as visible prose, and the anchor's job is to gate reasoning, not just to audit output after the fact. A reasoning-level check *before* a side-effecting action is strictly upstream of an output-level check afterwards.
+Watch for these signals during long sessions. Strong signals trigger an immediate exit — the wave is closing out. Weak signals trigger the Recovery Protocol first — the shoulder might still be rideable.
 
 ### Strong signals (exit immediately)
 - The agent contradicts a decision it already made and committed to
@@ -184,21 +182,13 @@ Continuously monitor for these signals. Strong signals trigger an immediate exit
 
 ### The Monitoring Paradox
 
-An agent with degraded context is the least likely to detect its own degradation. The strong signals (hallucination, contradiction) are exactly the ones a compromised agent will miss — because it no longer has the context to recognize the contradiction.
+An agent with degraded context is the least likely to detect its own degradation. Strong signals (hallucination, contradiction) are easy to miss when context is already degraded.
 
-This is an inherent limitation of self-monitoring. Mitigate it with external grounding:
+Mitigate this with external grounding when it actually pays off — not a per-tool-call ritual:
 
-1. **Pre-commit anchor check.** Before any side-effecting action (file write, commit, external tool call that changes state, user-visible commit-level output), run this inline in your reasoning chain:
-   - Quote the relevant anchor line verbatim *from a fresh read* — not from recall. If an intent frame exists, open and quote from it. If a plan file exists, quote the relevant section. In standalone mode, quote from the user's original task description.
-   - State the pending action in one line.
-   - Confirm the action traces back to the quoted line.
-   - If traceability is unclear, do not just "stop" — enter the Recovery Protocol below. "Stop" without a named next branch defaults to whichever shape is cheapest, which is usually silently continuing.
-
-   **Anchor mutability:** If a context file has been modified mid-session, the pre-commit check uses the latest version of the file, not the activation-time snapshot. Re-read cold.
-2. **Use external records as memory.** Before non-trivial decisions, check actual repo state (`git status`, `git diff`, commits) and, when available, your agent's native session history or git provider records (PRs, issues). Recorded state is more reliable than recalled state.
-3. **Treat the user as a drift sensor.** If the user expresses confusion, asks "why are you doing that?", or redirects you — treat it as a strong signal regardless of your own assessment.
-
-The weak signals (hedging, verbosity) are more reliably self-detectable precisely because they're behavioral, not factual. Watch for those as early warnings.
+1. **Check external records before major decisions or commits.** Check actual repo state (`git status`, `git diff`, commits), the latest intent frame or plan file on disk (re-read if modified mid-session), and available session or git provider records (PRs, issues). Recorded state is more reliable than recalled state.
+2. **Treat the user as a drift sensor.** If the user expresses confusion, asks "why are you doing that?", or redirects you — treat it as a strong signal regardless of your own assessment.
+3. **Act on weak behavioral signals early.** Hedging, verbosity, or repeating work are easier to spot than factual contradictions; enter the Recovery Protocol when they accumulate.
 
 ### Recovery Protocol (Wave Re-Anchor)
 
@@ -237,7 +227,7 @@ recovery and trigger an immediate exit.
 While context is healthy:
 
 1. **Execute with commitment.** No hedge, no re-litigating decisions already made. The plan is the plan.
-2. **Run the pre-commit anchor check before side-effecting actions.** See the Monitoring Paradox section for the protocol (quote verbatim → state pending action → verify trace-back → on failure enter Recovery Protocol, don't just "stop"). This check is the primary context-quality gate during execution — not a nice-to-have. Scope-level checks are `intent-framed-agent`'s job and fire at different boundaries (see Relationship with intent-framed-agent for cadence separation).
+2. **Ground major milestones against disk state.** Check `git status`/`git diff` and the active plan or intent frame before committing or changing direction; enter the Recovery Protocol if traceability is unclear. Do not run a mechanical check before every individual tool call or file write.
 3. **Track completions.** Log what's done, what's in progress, what's pending as work progresses — not at exit. Use your agent's native task/todo tracking when available, or maintain a running status in your output. This feeds the handoff if needed.
 4. **Resist scope creep.** If something interesting but out-of-scope appears, note it in your running status or scope notes — don't chase it.
 
