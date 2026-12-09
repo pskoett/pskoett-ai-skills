@@ -50,21 +50,21 @@ When a heal hits `Recurrence-Count >= 3` across at least 2 distinct tasks and th
 ```markdown
 ### Handoff
 - **Promoted To**: self-improvement at 2026-05-24
-- **Promotion Target**: CLAUDE.md  (or AGENTS.md / .github/copilot-instructions.md / new-skill)
-- **Distilled Rule**: One-line prevention guidance derived from the heal
+- **Promotion Target**: code | check | CLAUDE.md | AGENTS.md | .github/copilot-instructions.md | new-skill
+- **Distilled Rule**: One-line constraint or prevention guidance derived from the heal
 ```
 
-Then `self-improvement` (or `learning-aggregator`) takes the distilled rule and writes it into the right context file. The HEAL stays in `HEALS.md` for traceability — it's the source of truth for why the rule exists.
+Then `self-improvement` (or `learning-aggregator`) applies its constraint-first Promotion Ladder: enforce in code/API or an executable check first, and write to context files only when not mechanically enforceable. The HEAL stays in `HEALS.md` for traceability — it's the source of truth for why the constraint or rule exists.
 
-### Picking the promotion target
+### Picking the promotion target (ladder order)
 
-| Heal pattern             | Promotion target                                   |
-| ------------------------ | -------------------------------------------------- |
-| Project-specific convention (uses pnpm not npm) | `CLAUDE.md` — "Use pnpm; don't run npm" |
-| Agent workflow (verify after API client regen)  | `AGENTS.md` — workflow rule |
-| Copilot-relevant context                        | `.github/copilot-instructions.md` |
-| Reusable across projects (env.node_version)     | New skill or addition to existing skill (e.g. `verify-gate`) |
-| Tool gotcha (gh rate limit pattern)             | `TOOLS.md` (openclaw) or skill SKILL.md |
+| Heal pattern | Promotion target |
+| --- | --- |
+| Missing wrapper fallback or footgun API (e.g., script lacks pinned dependency fallback) | `code` — fix the script, API, or default directly |
+| Mechanically checkable rule (uses pnpm not npm; verify after API client regen) | `check` — `packageManager`/preinstall guard, lint rule, type check, or CI diff check |
+| Irreducible project convention or judgment call | `CLAUDE.md` / `AGENTS.md` / `.github/copilot-instructions.md` |
+| Reusable workflow across projects (e.g., `env.node_version`) | `new-skill` or addition to existing skill (e.g. `verify-gate`) |
+| Tool gotcha that cannot be checked mechanically | `TOOLS.md` (openclaw) or skill `SKILL.md` |
 
 ## What self-healing does NOT do (and self-improvement does)
 

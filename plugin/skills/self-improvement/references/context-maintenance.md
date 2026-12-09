@@ -48,10 +48,13 @@ task relevance rather than sweeping every record on every turn. For older
 entries without a contract, add one when that entry is reviewed or reused;
 do not require a bulk migration.
 
-Check the source and choose retain, revise, externalize, or retire. If evidence
-is unavailable or conflicted, record an unresolved check and the next action;
-do not refresh its validation date. Never retire solely because a learning is
-old or has not recurred: rare safeguards and durable preferences can stay valid.
+Check the source and choose `retain`, `revise`, `externalize`, `enforce`, or
+`retire`. Use `enforce` when a prose claim can move into code, types, a linter,
+schema, or test; verify the check catches violations, then retire the redundant
+prose. If evidence is unavailable or conflicted, record an unresolved check and
+the next action; do not refresh its validation date. Never retire solely because
+a learning is old or has not recurred: rare safeguards and durable preferences
+can stay valid.
 
 Retiring a one-off learning means marking its reusable claim inactive with the
 reason and evidence, while preserving the incident, original learning status,
@@ -59,8 +62,10 @@ and history. Do not delete the entry or promote it just to maintain it. Revised
 claims retain their superseded wording/evidence as history. A review alone must
 not increase `Recurrence-Count`, refresh `Last-Seen`, or create a duplicate entry.
 
-At promotion, refine this same contract for the promoted target. Keep only the
-concise rule or retrieval pointer in instruction files; preserve metadata in
+At promotion, refine this same contract for the promoted target. Prefer
+encoding mechanically checkable constraints in code, types, lints, or tests
+(`Disposition: enforce`) over adding instruction prose. Keep only irreducible
+judgment rules or retrieval pointers in instruction files; preserve metadata in
 the learning. Maintenance neither relaxes promotion thresholds nor starts a
 scheduler. Future automated reviews require a separate user request.
 

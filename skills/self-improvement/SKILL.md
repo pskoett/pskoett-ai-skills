@@ -20,12 +20,12 @@ For installation commands, see [references/installation.md](references/installat
 | User corrects you | Log to `.learnings/LEARNINGS.md` with category `correction` |
 | User wants missing feature | Log to `.learnings/FEATURE_REQUESTS.md` |
 | API/external tool fails | Log to `.learnings/ERRORS.md` with integration details |
-| Self-healing Handoff block meets promotion rule (see Promotion Rule below) | Promote the Distilled Rule to `CLAUDE.md` / `AGENTS.md` / new skill |
+| Self-healing Handoff block meets promotion rule (see Promotion Rule below) | Promote via the Promotion Ladder (code/API or check first; `CLAUDE.md` / `AGENTS.md` / new skill only if not mechanically enforceable) |
 | Knowledge was outdated | Log to `.learnings/LEARNINGS.md` with category `knowledge_gap` |
 | Found better approach | Log to `.learnings/LEARNINGS.md` with category `best_practice` |
 | Simplify/Harden recurring patterns | Log/update `.learnings/LEARNINGS.md` with `Source: simplify-and-harden` and a stable `Pattern-Key` |
 | Similar to existing entry | Link with `**See Also**`, consider priority bump |
-| Broadly applicable learning | Promote to `CLAUDE.md`, `AGENTS.md`, and/or `.github/copilot-instructions.md` |
+| Broadly applicable learning | Promote via the Promotion Ladder (code/check first, then `CLAUDE.md` / `AGENTS.md` / `.github/copilot-instructions.md`) |
 
 ## Setup
 
@@ -78,7 +78,7 @@ Specific fix or improvement to make
 - Authority: source or unknown; Owner: known role or unknown
 - Revalidation: method; invalidating triggers; when to check; unavailable-source behavior
 - Validation: pending | verified | unresolved; Last-Validated: date or none; Evidence: checked source or none
-- Disposition: unassessed | retain | revise | externalize | retire; Application: proposed | applied
+- Disposition: unassessed | retain | revise | externalize | enforce | retire; Application: proposed | applied
 
 ---
 ```
@@ -176,60 +176,75 @@ When an issue is fixed, update the entry:
 Other status values:
 - `in_progress` - Actively being worked on
 - `wont_fix` - Decided not to address (add reason in Resolution notes)
-- `promoted` - Elevated to CLAUDE.md, AGENTS.md, or .github/copilot-instructions.md
+- `promoted` - Encoded as a durable constraint (code/API, lint/type/test/CI check) or elevated to `CLAUDE.md`, `AGENTS.md`, or `.github/copilot-instructions.md`
 - `promoted_to_skill` - Extracted as a reusable skill (see Automatic Skill Extraction)
 
-## Promoting to Project Memory
+## Promoting Learnings
 
-When a learning is broadly applicable (not a one-off fix), promote it to permanent project memory.
+When a learning is broadly applicable (not a one-off fix), promote it to the highest tier that prevents recurrence without bloating agent context.
 
-### When to Promote
+### Promotion Ladder (Constraint-First)
 
-- Learning applies across multiple files/features
-- Knowledge any contributor (human or AI) should know
-- Prevents recurring mistakes
-- Documents project-specific conventions
+Work down this ladder in order. Move to a lower tier only when the higher tier cannot prevent the mistake:
+
+1. **Code / API design** (strongest) — Remove the invalid choice or footgun default in code (typed wrapper, safe default, explicit directory/module boundary).
+2. **Executable check** — Enforce the invariant mechanically via a type, schema, lint rule, CI/preinstall check, or regression test whose error message points to the right pattern.
+3. **Project instructions or skill** (last resort) — Add prose to `CLAUDE.md`, `AGENTS.md`, `.github/copilot-instructions.md`, or a skill **only** for irreducible judgment calls, cross-repo workflows, or retrieval pointers that code and checks cannot enforce.
+
+Do not add prose that merely restates code, types, or a rule a linter or test can enforce. When an executable constraint replaces an older prose rule, retire the prose rule.
 
 ### Promotion Targets
 
-| Target | What Belongs There |
-|--------|-------------------|
-| `CLAUDE.md` | Project facts, conventions, gotchas for all Claude interactions |
-| `AGENTS.md` | Agent-specific workflows, tool usage patterns, automation rules |
-| `.github/copilot-instructions.md` | Project context and conventions for GitHub Copilot |
+| Tier / Target | What Belongs There |
+|---------------|--------------------|
+| Code / API design | Footgun APIs, unsafe defaults, cross-layer boundary violations |
+| Lints, types, schemas, tests, CI checks | Mechanically checkable rules (package manager, forbidden imports, generated-client drift, invariants) |
+| `CLAUDE.md` | Irreducible project facts, conventions, and judgment calls for Claude |
+| `AGENTS.md` | Non-mechanical agent workflows, tool usage patterns, and retrieval pointers |
+| `.github/copilot-instructions.md` | Project context and non-mechanical conventions for GitHub Copilot |
+| Reusable skill (`promoted_to_skill`) | Multi-step judgment workflows useful across repositories |
 
 ### How to Promote
 
 The main agent performs this step using the learning entry or the
 `learning-aggregator` gap report. No dedicated agent preset is required.
 
-1. **Check eligibility and relevance.** Apply the Promotion Rule below, read
-   the supporting entries and related files, and check existing instructions.
-   If the rule is already covered, record the existing target rather than
-   duplicating it. Flag stale evidence or conflicting rules for human review;
-   do not silently dismiss entries or overwrite existing guidance.
-2. **Distill** the pattern into one to three actionable, contextual sentences.
-   Choose the appropriate target and section, preserving its organization and
-   any required synchronization across instruction files. Promotion changes
-   instructions, not application code.
-3. **Show the proposed diff for human approval before writing instructions.**
-   Apply only the approved changes. In Copilot, present the diff and ask in chat.
-   Skill edits require explicit scoped approval as described below.
+1. **Check eligibility, relevance, and enforceability.** Apply the Promotion
+   Rule below, read supporting entries and related files, and check existing
+   code, checks, and instructions. First ask whether code/API design or an
+   executable check can eliminate the class of mistake. If already covered,
+   record the existing target instead of duplicating it. Flag stale evidence or
+   conflicting rules for human review; do not silently dismiss entries or
+   overwrite existing guidance.
+2. **Distill to the highest feasible tier.**
+   - If Tier 1 (code/API) or Tier 2 (lint/type/schema/test/CI check) applies,
+     prepare a concrete code/check diff (or scoped implementation proposal) and
+     retire any redundant prose rule it supersedes.
+   - If Tier 3 (instructions) is required, distill the pattern into one to three
+     actionable sentences or a retrieval pointer, preserving target organization
+     and required mirror sync (`CLAUDE.md`, `AGENTS.md`, `.github/copilot-instructions.md`).
+3. **Show the proposed diff for human approval before applying.**
+   Apply only approved changes (whether code/check or instruction edits). In
+   Copilot, present the diff and ask in chat. Skill edits require explicit
+   scoped approval as described below.
 4. **Update the source entry after promotion:** set `**Status**: promoted`,
-   record `**Promoted**: <target files>` and `Promoted-Date: YYYY-MM-DD`, and
-   retain the source IDs and Pattern-Key. Do not mark an unapplied proposal as
+   record `**Promoted**: <target files or checks>` and `Promoted-Date: YYYY-MM-DD`,
+   and retain source IDs and Pattern-Key. Do not mark an unapplied proposal as
    promoted. Promotion approval does not authorize committing or publishing.
-5. **Flag eval candidates** for `eval-creator` when the rule has a clear
-   pass/fail condition. Include the Pattern-Key, rule, target, source IDs,
-   recurrence evidence, assertion, and verification method.
+5. **Flag eval candidates** for `eval-creator` when an instruction-level rule
+   has a clear pass/fail condition (code/lint/test promotions already enforce
+   themselves, though a regression test can still be registered). Include the
+   Pattern-Key, rule, target, source IDs, recurrence evidence, assertion, and
+   verification method.
 
 When a gap report supplies a `tracker`, preserve it as the Pattern-Key in the
 handoff. Projects using inline provenance can also place
 `<!-- tracker:[pattern-key] source:[entry-IDs] promoted:YYYY-MM-DD eval:[eval-ID] -->`
-above the rule; omit unknown fields. Tracker comments are optional.
+above an instruction rule; omit unknown fields. Tracker comments are optional.
 
 ### Context Maintenance at Promotion
 Refine the capture-time contract at promotion; use `context-decay` when available.
+Record `Disposition: enforce` when a prose rule moves into code or a check.
 Keep metadata in the learning and only the rule or retrieval pointer in instructions.
 Review does not change recurrence or eligibility; see `references/context-maintenance.md`.
 For stale skill guidance, surface a concrete proposal even on the first learning.
@@ -237,25 +252,20 @@ Skill edits/retirement need explicit scoped approval, even without `context-deca
 
 ### Promotion Examples
 
-**Learning** (verbose):
-> Project uses pnpm workspaces. Attempted `npm install` but failed. 
-> Lock file is `pnpm-lock.yaml`. Must use `pnpm install`.
+**Tier 2 — Mechanically enforceable (enforce in config/CI, do not add prose):**
+> Learning: Attempted `npm install` in a pnpm workspace; lockfile is `pnpm-lock.yaml`.
+> Wrong target: adding "- Use pnpm, not npm" to `CLAUDE.md`.
+> Right target: set `"packageManager": "pnpm@..."` and a `preinstall` guard (`only-allow pnpm`) or CI check so wrong installs fail immediately with a fix message.
 
-**In CLAUDE.md** (concise):
+> Learning: Forgot to regenerate the TypeScript API client after changing endpoints, causing runtime mismatches.
+> Wrong target: adding a multi-step prose checklist to `AGENTS.md`.
+> Right target: add a CI/verify check comparing generated client output against the schema (`pnpm run generate:api && git diff --exit-code`) so drift fails mechanically.
+
+**Tier 3 — Irreducible judgment (promote concisely to instructions):**
+> Learning: New billing endpoints require explicit product sign-off before changing invoice rounding behavior because downstream accounting exports assume half-up rounding.
 ```markdown
-## Build & Dependencies
-- Package manager: pnpm (not npm) - use `pnpm install`
-```
-
-**Learning** (verbose):
-> When modifying API endpoints, must regenerate TypeScript client.
-> Forgetting this causes type mismatches at runtime.
-
-**In AGENTS.md** (actionable):
-```markdown
-## After API Changes
-1. Regenerate client: `pnpm run generate:api`
-2. Check for type errors: `pnpm tsc --noEmit`
+## Billing Invariants
+- Preserve half-up invoice rounding; do not alter rounding behavior without product sign-off (downstream accounting exports depend on it).
 ```
 
 ## Recurring Pattern Detection
@@ -265,15 +275,15 @@ If logging something similar to an existing entry:
 1. **Search first**: `grep -r "keyword" .learnings/`
 2. **Link entries**: Add `**See Also**: ERR-20250110-001` in Metadata
 3. **Bump priority** if issue keeps recurring
-4. **Consider systemic fix**: Recurring issues often indicate:
-   - Missing documentation (→ promote to CLAUDE.md or .github/copilot-instructions.md)
-   - Missing automation (→ add to AGENTS.md)
-   - Architectural problem (→ create tech debt ticket)
+4. **Consider systemic fix (in ladder order)**:
+   - Architectural / API footgun (→ refactor API or safe default in code)
+   - Mechanically checkable violation (→ add lint rule, type/schema constraint, or test)
+   - Irreducible convention or workflow (→ promote concisely to `CLAUDE.md`, `AGENTS.md`, or `.github/copilot-instructions.md`)
 
 ## Simplify & Harden Feed
 
 Use this workflow to ingest recurring patterns from the `simplify-and-harden`
-skill and turn them into durable prompt guidance.
+skill and turn them into durable constraints or prompt guidance.
 
 ### Ingestion Workflow
 
@@ -290,23 +300,19 @@ skill and turn them into durable prompt guidance.
    - Set `Source: simplify-and-harden`
    - Set `Pattern-Key`, `Recurrence-Count: 1`, and `First-Seen`/`Last-Seen`
 
-### Promotion Rule (System Prompt Feedback)
+### Promotion Rule
 
-Promote recurring patterns into agent context/system prompt files when all are true:
+Promote recurring patterns up the Promotion Ladder when all are true:
 
 - `Recurrence-Count >= 3`
 - Seen across at least 2 distinct tasks
 - Occurred within a 30-day window
 
-Promotion targets:
-- `CLAUDE.md`
-- `AGENTS.md`
-- `.github/copilot-instructions.md`
+Apply the constraint-first ladder (code/API -> executable check -> `CLAUDE.md` / `AGENTS.md` / `.github/copilot-instructions.md` only when not mechanically enforceable).
 
 This three-condition rule is the single promotion threshold for this skill. The Quick Reference row for self-healing Handoff blocks and the aggregator skills (`learning-aggregator`, `learning-aggregator-ci`) all use this same rule.
 
-Write promoted rules as short prevention rules (what to do before/while coding),
-not long incident write-ups.
+When prose is required, write short prevention rules (what to do before/while coding), not long incident write-ups.
 
 ## Periodic Review
 

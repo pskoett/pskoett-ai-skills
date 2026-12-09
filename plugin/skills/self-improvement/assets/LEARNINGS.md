@@ -15,7 +15,7 @@ Every saved entry, including a one-off pending learning, includes:
 - Authority: source or unknown; Owner: known role or unknown
 - Revalidation: method; invalidating triggers; when to check; unavailable-source behavior
 - Validation: pending | verified | unresolved; Last-Validated: date or none; Evidence: checked source or none
-- Disposition: unassessed | retain | revise | externalize | retire; Application: proposed | applied
+- Disposition: unassessed | retain | revise | externalize | enforce | retire; Application: proposed | applied
 ```
 
 Classify at capture; do not mark a claim verified merely because it was logged.
@@ -30,7 +30,7 @@ retirement. See `references/context-maintenance.md` in the self-improvement skil
 | `in_progress` | Actively being worked on |
 | `resolved` | Issue fixed or knowledge integrated |
 | `wont_fix` | Decided not to address (reason in Resolution) |
-| `promoted` | Elevated to CLAUDE.md, AGENTS.md, or copilot-instructions.md |
+| `promoted` | Encoded as a durable code/lint/test constraint or elevated to CLAUDE.md, AGENTS.md, or copilot-instructions.md |
 | `promoted_to_skill` | Extracted as a reusable skill |
 
 ## Skill Extraction Fields

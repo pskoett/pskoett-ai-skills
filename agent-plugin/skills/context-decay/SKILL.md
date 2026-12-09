@@ -2,11 +2,12 @@
 name: context-decay
 description: >
   Revalidate persistent agent knowledge by classifying why it can become stale
-  and how quickly it changes, then retain, revise, externalize, or retire it.
-  Use when reviewing skills, stored instructions, facts, preferences, assumptions, or
-  workflows; when an owner, decision, or dependency changes; or when self-improvement
-  captures, reviews, or promotes a learning. Works independently of self-improvement. Not for runtime
-  context-window degradation, unsaved task observations, or age-based deletion.
+  and how quickly it changes, then retain, revise, externalize, enforce in code,
+  or retire it. Use when reviewing skills, stored instructions, facts, preferences,
+  assumptions, or workflows; when an owner, decision, or dependency changes; or
+  when self-improvement captures, reviews, or promotes a learning. Works
+  independently of self-improvement. Not for runtime context-window degradation,
+  unsaved task observations, or age-based deletion.
 ---
 
 # Context Decay
@@ -128,18 +129,25 @@ validated date or present a proposed change as verified.
 
 | Outcome | Use when | Result |
 |---------|----------|--------|
-| **Retain** | Still supported, useful, and appropriately stored | Keep the content; update evidence only if checked |
+| **Retain** | Still supported, useful, and cannot be enforced better in code | Keep the content; update evidence only if checked |
 | **Revise** | Useful but contradicted or superseded by evidence | Replace the affected claim and link its replacement/source |
 | **Externalize** | Better obtained from a maintained source when needed | Replace the copied value or bulky detail with a precise retrieval instruction |
-| **Retire** | Superseded, inapplicable, or demonstrably unnecessary | Remove from active context while preserving provenance/history |
+| **Enforce** | Mechanically checkable or better prevented by code, types, lints, schemas, or tests | Move the constraint into code/API or an executable check, verify it catches violations, then retire the redundant prose |
+| **Retire** | Superseded, restates code/types, inapplicable, or demonstrably unnecessary | Remove from active context while preserving provenance/history |
 
 Externalization must say where to look, when to retrieve, and what to do if the
 source is unavailable. Verify the pointer is usable; moving a stale claim to a
 different file does not make it authoritative. A fact may stay in historical
 records even when its current-value copy is externalized or retired.
 
+When auditing prose instructions (`AGENTS.md`, `CLAUDE.md`, rules, or skills),
+check enforceability alongside truth:
+- Restates code, types, or existing checks -> **Retire** (delete redundant prose).
+- Mechanically enforceable -> **Enforce** (propose or apply the lint, type, API, or test first, verify it fails on violations, then retire the prose).
+- Irreducible judgment call -> **Retain** or **Revise** concisely. If a bulky prose block has uncertain value on routine tasks, verify it with a paired/ablated behavioral check before keeping or removing it; keep human-gated retention for rare high-consequence safeguards rather than pruning them on low usage alone.
+
 When evidence is missing or conflicted, record an **unresolved** check rather
-than forcing one of the four outcomes. State whether use can proceed under an
+than forcing one of the five outcomes. State whether use can proceed under an
 assumption or the dependent action must wait for evidence.
 
 ## 4. Keep a lightweight context contract
@@ -215,8 +223,9 @@ Store the contract under `### Context Maintenance` in that same learning,
 even if it never recurs or is promoted. Unknown classifications remain explicit;
 untested claims start pending with no validation date or assumed disposition.
 Capture classifies available evidence; do not delay logging for full revalidation.
-At promotion, refine the existing contract for its target; keep only the rule
-or retrieval pointer in active instructions.
+At promotion, refine the existing contract for its target; prefer **Enforce**
+(code/API or executable check) over adding prose, and keep only irreducible
+rules or retrieval pointers in active instructions.
 
 During review, select saved entries, including unpromoted ones, affected by a trigger or due review
 point. Update the existing contract rather than creating a fresh learning for

@@ -58,7 +58,7 @@ checks, the package validator, and skill-tester all passed.
 - Authority: scripts/sync_plugin.py imports and executed validation; Owner: repository maintainer
 - Revalidation: run sync and package checks with the README's pinned dependencies; report unavailable tooling rather than skipping checks
 - Validation: verified; Last-Validated: 2026-12-09; Evidence: sync and package validation exited 0
-- Disposition: externalized; Application: `scripts/sync-plugin.sh` now falls back to the pinned uv environment when `yaml` is missing
+- Disposition: enforce; Application: `scripts/sync-plugin.sh` now falls back to the pinned uv environment when `yaml` is missing
 
 ### Handoff
 - Promotion Target: project validation guidance, pending human approval

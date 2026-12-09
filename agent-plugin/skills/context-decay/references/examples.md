@@ -17,6 +17,8 @@ particular repository. Use actual sources and evidence in real reviews.
 | A recently edited document repeats an unsupported architecture claim | reality / slow | Mark unverified; modification time does not prove accuracy |
 | A promoted rule appears in three mirrored instruction files | type/rate depend on the rule | Maintain one contract linked to all targets; apply the same supported change to each required mirror |
 | A source path moved and its replacement cannot be found | reality / slow | Report the broken retrieval pointer and missing evidence; do not call externalization complete |
+| “Never import server-only code in client components” in `AGENTS.md` | relevance / slow | Enforce with an ESLint/dependency-graph boundary rule, verify the rule catches a violation, then retire the prose rule |
+| “Use `pnpm`, not `npm`” in `CLAUDE.md` while `packageManager` and a `preinstall` check already block `npm` | relevance / slow | Retire the redundant prose rule; the existing mechanical check enforces it |
 
 ## Ownership handoff and downstream uses
 

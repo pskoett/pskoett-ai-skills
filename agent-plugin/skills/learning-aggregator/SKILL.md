@@ -101,15 +101,17 @@ An entry is **approaching** when:
 - `Priority: high/critical` with any recurrence
 
 ### Classification
-For each promotion candidate, classify the gap type:
+For each promotion candidate, classify the gap type and select the **highest feasible fix tier** before recommending prose instructions (code/API design -> executable lint/type/schema/test check -> instructions/skill only when not mechanically enforceable):
 
-| Gap Type | Signal | Fix Target |
-|----------|--------|------------|
-| **Knowledge gap** | Agent didn't know X | Update project instruction files (CLAUDE.md, AGENTS.md, .github/copilot-instructions.md) |
+| Gap Type | Signal | Preferred Fix Target |
+|----------|--------|----------------------|
+| **API / architecture gap** | Footgun API, unsafe default, or unclear module boundary agents misuse | Refactor API, safe default, or module boundary in code |
+| **Constraint gap** | Mechanically checkable invariant violated repeatedly | Add lint rule, type/schema check, preinstall/CI check, or regression test (and retire redundant prose) |
 | **Tool gap** | Agent improvised around missing capability | Add or update MCP tool / script |
-| **Skill gap** | Same behavior pattern keeps failing | Create or update a skill (use `/skill-creator`, validate with `quick_validate.py`, register `skill-check` eval) |
-| **Ambiguity** | Conflicting interpretations of spec/prompt | Tighten instructions or add examples |
-| **Reasoning failure** | Agent had the knowledge but reasoned wrong | Add explicit decision rules or constraints |
+| **Skill gap** | Same multi-step workflow keeps failing across repos | Create or update a skill (use `/skill-creator`, validate with `quick_validate.py`, register `skill-check` eval) |
+| **Knowledge gap** | Irreducible project fact or convention that code and checks cannot enforce | Update project instruction files (`CLAUDE.md`, `AGENTS.md`, `.github/copilot-instructions.md`) or add a retrieval pointer |
+| **Ambiguity** | Conflicting interpretations of spec/prompt | Tighten spec/instructions or add examples |
+| **Reasoning failure** | Agent had the knowledge but reasoned wrong | Constrain in code/types if possible; otherwise add explicit decision rules |
 
 ## Step 4: Produce Gap Report
 
@@ -132,14 +134,15 @@ Output a structured report:
 - **Recurrence:** N times across M tasks
 - **Window:** First-Seen → Last-Seen
 - **Priority:** high
-- **Gap type:** knowledge gap
+- **Gap type:** constraint gap  # api/architecture | constraint | tool | skill | knowledge | ambiguity | reasoning
+- **Promotion tier:** executable check  # code/api | executable check | instructions/skill
 - **Area:** backend
 - **Related files:** path/to/file.ext
 - **Evidence:**
   - [LRN-YYYYMMDD-001] Summary of first occurrence
   - [LRN-YYYYMMDD-002] Summary of second occurrence
   - [ERR-YYYYMMDD-001] Summary of related error
-- **Recommended action:** Add rule to project instruction files (CLAUDE.md, AGENTS.md, .github/copilot-instructions.md): "[concise prevention rule]"
+- **Recommended action:** Add [lint rule / type check / test / code fix] enforcing "[invariant]" (or, only if not mechanically enforceable, add concise rule to `CLAUDE.md`/`AGENTS.md`/`.github/copilot-instructions.md`)
 - **Eval candidate:** Yes — [description of what to test]
 
 #### 2. ...
@@ -167,7 +170,7 @@ Output a structured report:
 
 The gap report feeds into:
 
-1. **self-improvement skill** — the main agent follows its promotion workflow to revalidate candidates, show proposed diffs, and apply human-approved rules to project instruction files. Pass the Pattern-Key, evidence, recurrence, gap type, recommended action, related files, and tracker. No dedicated agent preset is required.
+1. **self-improvement skill** — the main agent follows its constraint-first promotion workflow to revalidate candidates, prefer code/API or executable-check diffs over instruction edits, show proposed diffs, and apply human-approved changes. Pass the Pattern-Key, evidence, recurrence, gap type, promotion tier, recommended action, related files, and tracker. No dedicated agent preset is required.
 2. **eval-creator skill** — takes eval candidates and creates permanent test cases
 3. **Human review** — for patterns classified as "reasoning failure" or "ambiguity" (these need human judgment)
 

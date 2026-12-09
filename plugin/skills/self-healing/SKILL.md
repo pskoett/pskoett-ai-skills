@@ -291,11 +291,11 @@ Add a `Handoff` block to an existing entry when **all** are true:
 ```markdown
 ### Handoff
 - **Promoted To**: self-improvement at YYYY-MM-DD
-- **Promotion Target**: CLAUDE.md | AGENTS.md | .github/copilot-instructions.md | new-skill
-- **Distilled Rule**: One-line prevention guidance derived from the heal
+- **Promotion Target**: code | check | CLAUDE.md | AGENTS.md | .github/copilot-instructions.md | new-skill
+- **Distilled Rule**: One-line constraint or prevention guidance derived from the heal
 ```
 
-Then `self-improvement` (or a learning aggregator) takes over: distills the rule, writes it into the right context file, or extracts a reusable skill. The HEAL stays for traceability.
+Then `self-improvement` (or a learning aggregator) takes over following its constraint-first Promotion Ladder: prefer fixing the root cause in code/API or adding an executable check (lint, type, schema, script, test) over adding instruction prose, and write to context files or extract a skill only when not mechanically enforceable. The HEAL stays for traceability.
 
 ## Anti-patterns
 
