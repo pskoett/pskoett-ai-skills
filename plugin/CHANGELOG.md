@@ -1,5 +1,16 @@
 # Changelog
 
+## 2.11.0 - 2026-12-21
+
+### Added
+- `record-check.mjs` records the planned outcomes, commit and verification result. `pr-proof.mjs --check` checks the evidence against that record and flags missing or stale PR reports. Committed work without a PR can use the same check without generating HTML.
+
+### Changed
+- Coding tasks enter `skill-pipeline` even when a specialist starts first. After a repair, `self-healing` returns to the interrupted step or hands the completed fix to `verify-gate`.
+- Interaction changes require screenshots and a recording. A missing capture or unavailable host keeps the affected outcome unproven.
+
+---
+
 ## 2.10.0 - 2026-12-21
 
 ### Added

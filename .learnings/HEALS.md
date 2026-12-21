@@ -232,6 +232,9 @@ permission check still rejects `self-healing-ci`. No CI skills changed.
 The 2.10.0 release check and a clean archive of `origin/main` at `e541a20`
 both exited 1. Comparing the complete CI suite output showed no difference.
 
+The 2.11.0 check and a clean archive of `origin/main` at `72513fe` also
+exited 1 with identical output. No CI skill or permission changes shipped.
+
 ### Skill Review Proposal
 - Approval: pending
 - Application: proposed
@@ -239,7 +242,7 @@ both exited 1. Comparing the complete CI suite output showed no difference.
 
 ### Metadata
 - Pattern-Key: validation.ci_skill_preexisting_permission_failure
-- Recurrence-Count: 3
+- Recurrence-Count: 4
 - First-Seen: 2026-10-25
 - Last-Seen: 2026-12-21
 - Related Files: skills/skill-tester-ci/scripts/run-tests.sh, skills/self-healing-ci/references/workflow-example.md
