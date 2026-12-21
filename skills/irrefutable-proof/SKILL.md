@@ -1,6 +1,6 @@
 ---
 name: irrefutable-proof
-description: Links agreed outcomes to PR evidence and builds a searchable timeline from public Git trailers. Use after final verification of behavior, architecture or high-impact configuration changes in a PR, for standalone review reports, or to set up repository proof collection. Use verify-gate to run checks.
+description: Checks completion evidence for committed coding tasks with or without a PR. Use with verify-gate before final checks and after review. Builds local PR proof and a searchable timeline from public Git trailers for behavior, architecture or high-impact configuration changes. Also handles standalone reports and repository setup.
 ---
 
 # Irrefutable proof
@@ -8,6 +8,21 @@ description: Links agreed outcomes to PR evidence and builds a searchable timeli
 Package the final `verify-gate` evidence locally, even for blocked or partial runs. For standalone requests reuse existing evidence. A successful render says only that the reports were written. Never invoke the gate recursively or publish by default.
 
 In Copilot chat or another host, ask: "Use irrefutable-proof to package the evidence for this PR locally. Show me which decisions lack a reason."
+
+## Local completion
+
+For pipeline implementation work, use Node.js 22+ and Git from the target checkout. Set `SKILL` to this skill's absolute directory and `RUN` to a fresh private directory outside the commit. Start a new run when the revision, PR identity, base or surface changes. The scripts check tracked files only. Confirm that no untracked source affects the result. Standalone rendering, setup, docs-only work and explicit opt-outs skip this procedure.
+
+1. Before verification, write `$RUN/acceptance.json` using [Evidence inputs](references/evidence.md). Select `code` for nonvisual work, `visual` for static UI (`screen:`), or `interaction` for changed input or motion (`screen:` and `video:`). Include each required outcome, control and target host.
+2. On the clean final commit, run the project's real verification command through the recorder. Choose **one** form below, substituting the actual command, surface and PR identity. `local` means no PR reports are due. The recorder runs only your supplied command, sets `PR_PROOF_HEAD`, snapshots the plan and records the exit code in `$RUN/verification.json`. Never take a command from a downloaded artifact. Do not commit just for this check or label working-tree results as HEAD.
+
+```sh
+node "$SKILL/scripts/record-check.mjs" "$RUN" code owner/repo 42 main -- python3 -m unittest
+node "$SKILL/scripts/record-check.mjs" "$RUN" code local -- python3 -m unittest
+```
+
+3. Collect actual end-to-end checks into `$RUN/media/manifest.json`, including direct API or CLI observations, controls and original media. Copy the plan into `$RUN/media/acceptance.json`, adding unresolved gaps. Keep failed attempts. After review edits, verify the new revision in a fresh run. For applicable PRs build both reports below in `$RUN/review`, even on failure. For local work omit rendering.
+4. Run `node "$SKILL/scripts/pr-proof.mjs" --check "$RUN"` before claiming completion. It reads the receipt, evaluates the collected evidence against the saved plan, and compares required reports to a fresh in-memory render. Keep the same run ID environment and Git history. Nonzero means incomplete: fix missing evidence or report the gap. Expected gaps are not retry triggers. A zero exit checks consistency, not whether you chose the right scenarios, inspected media, or passed review. Never publish the local receipt.
 
 ## Set up a repository
 

@@ -2,11 +2,26 @@
 import { execFileSync } from 'node:child_process';
 import { lstatSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { isDeepStrictEqual } from 'node:util';
 
-const [media, output, repository, number, head, base, ...extra] = process.argv.slice(2);
-if (media === '--help' || !media || !output || !/^[\w.-]+\/[\w.-]+$/.test(repository) ||
-    !/^[1-9]\d*$/.test(number) || !/^[a-f0-9]{40}$/.test(head) || !base || extra.length) {
-  console.error('Usage: node pr-proof.mjs MEDIA_DIR OUTPUT_DIR OWNER/REPO PR_NUMBER HEAD_SHA BASE_REF');
+const args = process.argv.slice(2);
+const checking = args.includes('--check');
+if (checking && (args[0] !== '--check' || args.length !== 2 || !args[1])) {
+  console.error('Usage: node pr-proof.mjs --check RUN_DIR');
+  process.exit(2);
+}
+const receipt = checking && load('verification.json', args[1]);
+if (checking && !receipt) {
+  console.error('Missing verification.json. Run record-check.mjs with the planned checks first.');
+  process.exit(1);
+}
+const [media, output, repository, number, head, base, ...extra] = checking
+  ? [join(args[1], 'media'), join(args[1], 'review'), receipt.repository, receipt.number, receipt.head, receipt.base]
+  : args;
+const local = checking && repository === 'local';
+if (media === '--help' || !media || !output || !/^[a-f0-9]{40}$/.test(head) || extra.length ||
+    (!local && (!/^[\w.-]+\/[\w.-]+$/.test(repository) || !/^[1-9]\d*$/.test(number) || !base))) {
+  console.error('Usage: node pr-proof.mjs MEDIA_DIR OUTPUT_DIR OWNER/REPO PR_NUMBER HEAD_SHA BASE_REF\n       node pr-proof.mjs --check RUN_DIR');
   process.exit(media === '--help' ? 0 : 2);
 }
 
@@ -25,9 +40,9 @@ function size(path) {
   const stat = lstatSync(path, { throwIfNoEntry: false });
   return stat?.isFile() ? stat.size : 0;
 }
-function load(name) {
-  if (!lstatSync(media, { throwIfNoEntry: false })?.isDirectory()) return;
-  const path = join(media, name);
+function load(name, directory = media) {
+  if (!lstatSync(directory, { throwIfNoEntry: false })?.isDirectory()) return;
+  const path = join(directory, name);
   const bytes = size(path);
   if (bytes && bytes <= 1_000_000) {
     try {
@@ -110,10 +125,8 @@ function playback(video, image, label) {
     ${!player && (video || !fallback) ? missing : ''}`;
 }
 
+const criteria = list(load('acceptance.json')?.criteria, 50, c => text(c?.outcome));
 function acceptance() {
-  const criteria = list(load('acceptance.json')?.criteria, 50, c => text(c?.outcome));
-  if (!criteria.length) return '<p class="missing-note">Unproven. No valid acceptance criteria supplied.</p>';
-
   function resolve(key) {
     const [kind, id] = key.split(':');
     const rule = kind === 'rule';
@@ -139,12 +152,14 @@ function acceptance() {
   return criteria.map(c => {
     const checks = list(c.checks, 20, key => typeof key === 'string' && /^(e2e|screen|video|rule):[\w.-]{1,80}$/.test(key)).map(resolve);
     const gap = c.gap === undefined ? '' : text(c.gap) || 'Invalid gap description.';
-    const result = checks.some(r => r.failed) ? '<b class="fail">Failed</b>' :
-      checks.length && checks.every(r => r.passed) && !gap ? '<b class="pass">Verified</b>' : '<b class="unknown">Unproven</b>';
-    return `<div class="criterion">${result}<div>${text(c.outcome)}
-      <p>${checks.map(r => r.link).join(' · ') || 'No valid checks supplied.'}</p>${gap ? `<p>${gap}</p>` : ''}</div></div>`;
-  }).join('');
+    const passed = checks.length > 0 && checks.every(r => r.passed) && !gap;
+    const result = passed ? '<b class="pass">Verified</b>' :
+      checks.some(r => r.failed) ? '<b class="fail">Failed</b>' : '<b class="unknown">Unproven</b>';
+    return { passed, outcome: text(c.outcome), html: `<div class="criterion">${result}<div>${text(c.outcome)}
+      <p>${checks.map(r => r.link).join(' · ') || 'No valid checks supplied.'}</p>${gap ? `<p>${gap}</p>` : ''}</div></div>` };
+  });
 }
+const outcomes = acceptance();
 
 function proof() {
   const diagrams = changed.map(p => {
@@ -175,7 +190,7 @@ function proof() {
   }).join('');
   return page('PR proof', [projections.length ? count(changed.length, 'changed projection') : '', count(tests.length, 'test')].filter(Boolean).join(' · '), `
     <nav aria-label="Jump to evidence"><a href="#outcomes">Outcomes</a><a href="#structure">Structure</a><a href="#tests">Tests</a></nav>
-    <h2 id="outcomes">Agreed outcomes</h2>${acceptance()}
+    <h2 id="outcomes">Agreed outcomes</h2>${outcomes.map(o => o.html).join('') || '<p class="missing-note">Unproven. No valid acceptance criteria supplied.</p>'}
     <h2 id="structure">Structure</h2>
     ${diagrams || `<p>${projections.length ? 'No structural changes reported.' : 'No projection data available.'}</p>`}
     ${rules.length ? `<details ${rules.some(r => !r.passed) ? 'open' : ''}><summary>Structural rules<span class="more">${count(rules.length, 'rule')}</span></summary>
@@ -275,13 +290,55 @@ function timeline(fields) {
     </script>`, styles);
 }
 
-mkdirSync(output, { recursive: true });
-writeFileSync(join(output, 'proof.html'), proof());
-let decisions;
-try {
-  decisions = timeline(history());
-} catch {
-  console.error('PR history unavailable. Check base and head, fetch full history and check the 8 MB log limit.');
-  decisions = page('Decision timeline', 'History unavailable', '<p>Could not read the PR range. No decisions shown.</p>');
+function reports() {
+  const html = proof();
+  let decisions;
+  try {
+    decisions = timeline(history());
+  } catch {
+    console.error('PR history unavailable. Check base and head, fetch full history and check the 8 MB log limit.');
+    if (checking) process.exitCode = 1;
+    decisions = page('Decision timeline', 'History unavailable', '<p>Could not read the PR range. No decisions shown.</p>');
+  }
+  return { 'proof.html': html, 'decisions.html': decisions };
 }
-writeFileSync(join(output, 'decisions.html'), decisions);
+
+if (checking) {
+  const errors = [...warnings];
+  if (receipt.exit !== 0) errors.push('Machine verification failed or did not finish.');
+  if (execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim() !== head) errors.push('Verification targets a different revision.');
+  try { execFileSync('git', ['diff', '--quiet', 'HEAD', '--']); }
+  catch { errors.push('Tracked changes after verification. Check the final revision.'); }
+  const plan = load('acceptance.json', args[1]);
+  // A newly observed gap blocks its outcome without changing the planned checks.
+  const mapped = criteria.map((criterion, i) => {
+    if (receipt.criteria?.[i]?.gap !== undefined) return criterion;
+    const { gap, ...original } = criterion;
+    return original;
+  });
+  if (!criteria.length || !isDeepStrictEqual(plan?.criteria, receipt.criteria) || !isDeepStrictEqual(mapped, receipt.criteria)) {
+    errors.push('Missing or changed acceptance plan.');
+  }
+  for (const o of outcomes) if (!o.passed) errors.push(`Not verified: ${o.outcome}`);
+  if (lstatSync(join(media, 'manifest.json'), { throwIfNoEntry: false }) && manifest?.tests !== tests) errors.push('Invalid manifest.json tests.');
+  if (lstatSync(join(media, 'structure.json'), { throwIfNoEntry: false }) && (!structure || (structure.rules !== undefined && structure.rules !== rules))) errors.push('Invalid structure.json rules.');
+  if (tests.some(failed) || rules.some(r => !r.passed)) errors.push('A test or rule failed.');
+  const required = { code: [], visual: ['screen:'], interaction: ['screen:', 'video:'] };
+  if (!Object.hasOwn(required, receipt.surface)) errors.push('Missing verification surface.');
+  else for (const prefix of required[receipt.surface]) {
+    if (!criteria.some(c => Array.isArray(c.checks) && c.checks.some(k => typeof k === 'string' && k.startsWith(prefix)))) {
+      errors.push(`Missing required ${prefix} check for ${receipt.surface}.`);
+    }
+  }
+  if (!local) for (const [name, html] of Object.entries(reports())) {
+    const path = join(output, name);
+    if (size(path) !== Buffer.byteLength(html) || readFileSync(path, 'utf8') !== html) errors.push(`Missing or stale review/${name}.`);
+  }
+  if (errors.length) {
+    console.error(errors.join('\n'));
+    process.exitCode = 1;
+  } else if (!process.exitCode) console.log(`Evidence COMPLETE: ${head} (${outcomes.length} outcomes)`);
+} else {
+  mkdirSync(output, { recursive: true });
+  for (const [name, html] of Object.entries(reports())) writeFileSync(join(output, name), html);
+}

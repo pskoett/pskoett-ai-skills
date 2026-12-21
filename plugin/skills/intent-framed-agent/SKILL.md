@@ -44,7 +44,7 @@ intent frame.
 
 ## Trigger
 
-Activate at the planning-to-execution transition for non-trivial coding work.
+Activate at the planning-to-execution transition for non-trivial coding work. If you entered here first and `skill-pipeline` is available, load it once for routing and reuse this frame. Respect explicit opt-outs.
 
 Common cues:
 - User says: "go ahead", "implement this", "let's start building"

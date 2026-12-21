@@ -7,7 +7,7 @@ argument-hint: '[--skip-lint] [--skip-types] [--fix-limit N]'
 
 # Verify Gate
 
-Verification and end-to-end proof gate between implementation and quality review. Runs compile, automated tests, lint, custom checks, and **irrefutable end-to-end proof** that the solution actually works through the real user path (with inspected screenshots or recordings whenever the change has a visible surface). If any check fails, enters a bounded fix loop via `self-healing`. Only when both machine checks and real end-to-end proof pass does it unblock `simplify-and-harden`.
+For implementation work, load `skill-pipeline` once if available and not already active or opted out. Resume here after recovery. Only passing machine checks and real end-to-end proof unblock `simplify-and-harden`. A standalone verification request does not start implementation.
 
 This is the inner loop's **verify** step. Unit tests, type checks, and lint are necessary baselines, **not** proof that the solution works: a mocked test can stay green while the real app, CLI, API, or UI is broken. Verify-gate requires exercising the actual solution end to end and reporting concrete evidence (or explicitly naming any unproven gap).
 
@@ -53,7 +53,7 @@ If no commands are discoverable, ask the user once and suggest they add a `## Ve
 
 Before running commands, translate each user acceptance criterion into **irrefutable end-to-end evidence** — an observation that would come out differently if the solution were broken. Unit tests and mocks support proof but do **not** satisfy it.
 
-Keep the names and wording from the intent frame. Without a frame, name outcomes from the request before running checks. For a PR that changes behavior, architecture or high-impact configuration, or when proof is requested, prepare the public `acceptance.json` mapping in `irrefutable-proof`'s `references/evidence.md` if installed. List all required scenarios, including controls. Do not derive the criteria from the tests that happened to pass.
+Keep the names and wording from the intent frame. Without a frame, name outcomes from the request. Before running checks, save the public `acceptance.json` plan following **Local completion** in `irrefutable-proof` when installed. Include controls and blocked scenarios. For committed coding work, even without a PR, wrap the real final verification command with its `record-check.mjs`. Keep the same plan through review. Never derive it from passing tests.
 
 For every non-trivial or user-facing change, record the full identity chain:
 
@@ -61,7 +61,7 @@ For every non-trivial or user-facing change, record the full identity chain:
 - **Workspace** — the repository, branch, environment, or document actually exercised
 - **Loaded artifact** — the bundle, revision, or build the host loaded, not merely the source that built
 - **Outcome** — the requested behavior observed through the real interaction and ordinary user path, plus at least one **control case** (a nearby path that must keep working) and relevant failure/recovery states
-- **Visual capture (when UI/visual)** — targeted screenshots (or a short recording for hover, focus, menu, transition, or pointer/keyboard flows) of every affected state, actually inspected rather than merely saved
+- **Visual capture** — use `screen:ID` for visible states. For changes to interaction (including clicks, toggles, hover, focus, menus, transitions and keyboard flows), also plan `video:ID` and record the real sequence. Inspect both. A screenshot sequence cannot replace a required recording.
 
 Do not substitute intermediate proof for the requested outcome: an iframe `src` is not a rendered app, a successful build is not proof that the host loaded it, a mocked unit test is not end-to-end proof, an expanded-only view does not prove the ordinary view, an instant synthetic click does not prove a human-duration press, and a queued or delivered acknowledgement is not a visible turn in the target conversation.
 
@@ -110,7 +110,7 @@ Passing compile, unit tests, and lint is **not** enough to claim the solution wo
 
 1. **Run the real end-to-end path** — execute the project's E2E suite (Playwright, Cypress, `agent-qa`, CLI integration binary, real local stack, or staging copy) through the actual user interface, API, or CLI rather than internal helpers or mocks. Confirm the running process or loaded bundle is the newly built code (restart stale servers/workers and check a build hash, version, or log line).
 2. **Prove before vs. after and a control case** — for bug fixes, confirm the scenario failed before the change and passes after with the exact same input/setup; for features, show the starting state vs. working state and a nearby control case that did not regress. When the change exercises a new runtime path or error state, run that path directly.
-3. **Capture and inspect screenshots / recordings whenever the solution has a visual surface** — use the repo's browser/preview workflow (Playwright, `agent-browser`, simulator/device screenshot, or desktop capture) to capture every affected state (default + changed/error/empty states, or a short clip for interactive pointer/keyboard transitions). **Inspect every capture** to verify layout, text, and state rather than assuming a saved file looks right, and back visual captures with state facts (DOM/accessibility attributes, API/DB state, or logs). Include the final inspected screenshots/recordings in the report when the host supports embedding them.
+3. **Capture and inspect visual evidence.** Use the project's browser, simulator or desktop tools for each affected state and record changed interactions as planned in Step 1. Check layout, text and state against DOM, accessibility, API, database or log observations. Include inspected captures in the report when supported.
 4. **Be honest about gaps** — if an E2E target, device, browser engine, or visual capture tool is genuinely unavailable after trying, record the exact gap and what was tried, report the highest level actually proven, and do not mark Phase 5 `PASSED` for the unproven criterion.
 
 A proxy or mocked test fails Phase 5 even when Phases 1–4 are green.
@@ -137,7 +137,7 @@ When a phase fails:
 
 For every gate result, including blocked runs, hand off the named outcomes, required checks, exact tested revision, attempts, inspected captures and outstanding gaps. Include sanitized observations for APIs and CLIs. Keep a bug's baseline revision and failure separate from the head result. If a check never ran, retain the criterion and name the gap.
 
-The pipeline renders local PR proof once after final verification. When running standalone, use `irrefutable-proof` directly for the PRs identified in Step 1, unless opted out. If unavailable, return the evidence and gaps inline. Packaging cannot change a gate result, bypass review or authorize publishing.
+Return the run directory to `skill-pipeline` for final review, applicable PR proof and the completion check. When running standalone on a qualifying PR, use `irrefutable-proof` directly unless opted out. If unavailable, return evidence and gaps inline. Packaging cannot change a gate result, bypass review or authorize publishing.
 
 When all phases pass:
 
@@ -157,7 +157,7 @@ Ready for simplify-and-harden (resume the next independent round after a review 
 When machine checks pass but E2E/visual proof has an environment gap:
 
 ```markdown
-## Verify Gate: PASSED WITH GAPS (or UNPROVEN)
+## Verify Gate: UNPROVEN
 
 - Build: passed
 - Tests: passed (N tests, M suites)

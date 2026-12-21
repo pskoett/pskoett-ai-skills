@@ -16,7 +16,9 @@ Before finishing a task, `verify-gate` runs compile, tests, lint, and end-to-end
 
 The skills form two feedback loops. The inner loop frames the task, catches drift and runtime failures, and proves the result inside the current session. The outer loop turns recurring mistakes into rules for later sessions. `self-improvement` captures learnings, `learning-aggregator` finds patterns across sessions, and the main agent promotes human-approved rules into project instructions. `eval-creator` turns promoted rules into regression tests, and `pre-flight-check` brings relevant learnings and eval status into the next session.
 
-`skill-pipeline` classifies incoming tasks and picks the skills and depth they need. Every skill also works on its own.
+`skill-pipeline` routes coding tasks, including test fixes and repairs. After recovery it resumes verification. For committed work the [local completion check](skills/irrefutable-proof/SKILL.md#local-completion) compares the planned outcomes, recorded check, evidence and any required PR reports against the current commit. Interaction changes require screenshots and a recording. A missing host keeps the outcome unproven.
+
+Skill discovery depends on the host. For consistent entry, add this line to your project guidance: "For code and test changes, load `skill-pipeline` before editing, even when another skill matches first." The checker returns a nonzero exit on incomplete evidence. It cannot intercept a host that never calls it. Individual skills still work on their own.
 
 `control-session-orchestrator` coordinates work across agents and sessions from a Codex, Copilot, or agent-app control session. It runs above the pipeline, outside the two loops. Invoke it directly rather than through `skill-pipeline`.
 

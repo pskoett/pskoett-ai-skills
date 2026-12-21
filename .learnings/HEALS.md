@@ -318,3 +318,25 @@ Used Node 22 for the same Playwright version with a fresh `PLAYWRIGHT_BROWSERS_P
 - Recurrence-Count: 1
 - First-Seen: 2026-12-21
 - Last-Seen: 2026-12-21
+
+---
+
+## [HEAL-20261221-003] count-distinct-trial-media
+
+**Logged**: 2026-12-21T18:48:33Z
+**Status**: verified
+**Trigger**: tool-failure
+**Area**: tests
+**Priority**: low
+
+### Failure and Diagnosis
+The behavioral audit exited 1 on the invoice recording count. Two scenarios referenced the same MP4 because the recording covered both the toggle and Save.
+
+### Fix and Verification
+Count distinct filenames per run for the media inventory. Keep per-scenario checks intact. The nine-case audit then exited 0 and counted eight screenshots and one recording. The checker still rejected the missing Windows run.
+
+### Metadata
+- Pattern-Key: tests.shared_media_inventory
+- Recurrence-Count: 1
+- First-Seen: 2026-12-21
+- Last-Seen: 2026-12-21

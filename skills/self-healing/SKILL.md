@@ -1,13 +1,18 @@
 ---
 name: self-healing
-description: "Active runtime recovery for coding agents: when something breaks mid-task, diagnose the root cause, write a fix, VERIFY by re-running the broken thing, then file a `HEAL-` entry to `.learnings/HEALS.md` with proof. Use whenever a command, test, build, or lint fails or exits non-zero; on missing tooling, dependency/lockfile mismatch, wrong runtime version, venv or permission errors, port conflicts, dirty git state, or a missing `.env`; when the agent needs a helper or one-off script that doesn't exist yet; when an external API, tool, or MCP errors or rate-limits; or when a test flakes. Search `HEALS.md` by `Pattern-Key` first — most heals are recurrences, so increment `Recurrence-Count` instead of duplicating. Verify is mandatory: mark `pending-verify` honestly if sandboxed, `abandoned` if the fix can't be made to work. Pairs with `self-improvement` (which promotes recurring heals to durable memory) but owns the verify-before-persist discipline self-improvement doesn't."
+description: >
+  Recovers from unexpected command, test, build, lint, environment, dependency,
+  API or tool failures and missing helpers. For coding tasks load skill-pipeline
+  first when available. Diagnose, patch, rerun the blocked operation and file a
+  verified HEAL before returning to the caller for task verification. Skip
+  intentional failing regression tests.
 ---
 
 # Self-Healing
 
 Active runtime recovery for coding agents. When something breaks, run the loop: **diagnose → patch → verify → file**. Leave behind a reusable, verified artifact instead of a swept-under-the-rug failure.
 
-The premise mirrors [browser-use/browser-harness](https://github.com/browser-use/browser-harness): *the harness improves itself every run*. An agent that hits a gap doesn't fail — it writes the fix during execution, verifies it works, and files the durable artifact for future runs. Coding tasks deserve the same loop.
+For code or test changes, if `skill-pipeline` is available but not active, load it once before patching. Carry forward the task, PR identity, required outcomes and interrupted step. For standalone environment recovery or an explicit opt-out, keep this loop independent.
 
 ## What this skill is for
 
@@ -77,13 +82,13 @@ proposal boundary directly. Preserve verification evidence in the HEAL.
   ● 4. FILE      write HEAL-YYYYMMDD-XXX to .learnings/HEALS.md
   │              with Pattern-Key, status, verification proof
   │
-  ✓ working state restored, heal persisted
+  ● 5. RETURN    send status, changed files and observed retry result to the caller
 
   (conditional) PROMOTE  if Pattern-Key recurrence ≥ 3 across distinct tasks,
                           append a Handoff block → self-improvement promotes to memory
 ```
 
-If you abandon a heal mid-loop, don't pretend it succeeded. File a `HEAL-` entry with `Status: abandoned` and notes on what didn't work. The next agent learns from the dead end too.
+A verified HEAL proves only the repaired operation. Resume the interrupted step without resetting its retry budget. If `verify-gate` called, return there for a recheck, never start a second gate. If the repair finished a coding change, load `verify-gate` now, then return to `skill-pipeline` for applicable review, PR proof and completion check. With no pipeline, verify the task directly. Pending or abandoned heals return a blocker with the failed operation and remaining gap, not another retry loop.
 
 ## When to trigger
 

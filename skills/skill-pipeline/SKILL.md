@@ -1,23 +1,18 @@
 ---
 name: skill-pipeline
 description: >
-  Pipeline orchestrator that classifies incoming coding tasks and routes them
-  through the correct combination of skills at the right depth. Implements two
-  feedback loops: the inner loop (frame, detect, verify, recover) runs within a
-  session via morpheus, intent-framed-agent, session-context, context-surfing,
-  verify-gate, self-healing (active recovery on failure), simplify-and-harden,
-  and self-improvement. plan-interview stays strictly opt-in when explicitly
-  invoked via /plan-interview. The outer loop (inspect, encode, regress-test)
-  runs across sessions via learning-aggregator, self-improvement, and
-  eval-creator. pre-flight-check bridges the two by surfacing accumulated
-  knowledge — past heals and learnings — at session start. Handles standard,
-  orchestrated-batch, CI, and outer-loop pipeline variants. Does not replace
-  individual skills; dispatches to them.
+  Use first for coding tasks, including small bug fixes, failing tests, broken
+  scripts, missing helpers, UI changes, features and refactors, even when another
+  skill matches. Routes implementation through recovery, verification, review
+  and the final evidence check. Also coordinates batch, CI and learning loops.
+  Skip typos, docs-only edits and read-only questions.
 ---
 
 # Skill Pipeline
 
-The conductor, not a player. This skill classifies tasks, selects the pipeline variant, calibrates depth, and orchestrates handoffs between skills. It produces no artifacts of its own — its output is routing decisions that activate other skills.
+Route once per coding task. If a specialist started first, keep its work and resume at the first unmet step. A repaired command, passing test or successful commit alone does not close the task.
+
+Before implementation, identify the outcomes, surface (`code`, `visual` or `interaction`) and whether PR proof applies. On committed work, use the **completion check** below, including when there is no PR. In Copilot chat ask: "Use skill-pipeline for this fix and check the final evidence."
 
 ## Task Classification
 
@@ -122,6 +117,12 @@ not a startup hook.
 For PRs that change behavior (including small fixes), architecture or high-impact configuration, run `irrefutable-proof` locally by default. Skip trivial and docs-only work unless requested or required by repository policy. Respect an explicit opt-out. Route a direct request for existing reports or setup straight to that skill without starting implementation or another verification run.
 
 Carry named criteria from intent through `verify-gate`. After final verification, including review edits, package once per PR. Include blocked and partial results even if review cannot start. If the skill or PR identity is missing, return evidence and gaps inline. Never open a PR, install workflows or publish to satisfy this step.
+
+### Completion check
+
+1. Before final verification, load `verify-gate` and follow **Local completion** in `irrefutable-proof`. Save the acceptance plan before recording the real check with `record-check.mjs`. A changed click, toggle, hover, focus, keyboard or drag flow is `interaction` and needs both screenshots and a recording.
+2. After applicable review and any re-verification, run `node "$SKILL/scripts/pr-proof.mjs" --check "$RUN"` using the proof skill directory. Use the supplied offline PR identity when available. `local` omits HTML only when PR proof does not apply.
+3. Require exit 0 **and** a passing gate and all required reviews before claiming completion. On a gap, keep partial PR reports, report the missing evidence and stop short of a pass. If the helper, runtime or committed revision is unavailable, verify the actual workspace and state the missing mechanical check. Never commit just to run it.
 
 ### Orchestrated Batch Pipeline
 
@@ -240,7 +241,7 @@ Do not add a blanket frame-confirmation gate or require an interview. Ask if the
 findings expose a material conflict; otherwise proceed to implementation.
 
 ### Failure mid-implementation
-For unexpected failures before `verify-gate` or other gaps (missing helper, environment drift, API change), route into `self-healing`: diagnose, patch, verify, file the HEAL entry. Resume execution from the working state. Most heals are recurrences — `self-healing` searches `HEALS.md` by Pattern-Key first.
+For unexpected failures, remember the interrupted step and call `self-healing`. After recovery, resume that step with its remaining budget. If recovery supplied the entire fix, run `verify-gate` next. A pending or abandoned recovery returns a blocker to the caller; preserve the gap in applicable proof.
 
 ### Implementation Complete
 Run `verify-gate` through Phase 5 end-to-end proof. Route unexpected failures to `self-healing` (default 3 attempts per phase) and recheck. Report any unproven outcome as a gap. After a pass, run the `simplify-and-harden` self-pass for non-trivial diffs (see `references/classification-rules.md`). Apply required independent gates regardless of self-pass eligibility.

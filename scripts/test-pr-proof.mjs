@@ -173,3 +173,126 @@ test('outcomes require all named checks and the requested media on the tested re
   write('media/acceptance.json', { criteria: [{ outcome: 'Save', checks: ['e2e:save'] }] });
   assert.match(render()[0], /reference only.*Unproven.*no revision.*Legacy/s);
 });
+
+test('malformed check arguments cannot turn a read-only check into a render', t => {
+  const { cwd, git, run } = fixture(t);
+  const head = git('rev-parse', 'HEAD');
+  assert.throws(() => run('pr-proof', '--check', 'review', 'example/tool', '23', head, head), { status: 2 });
+  assert.throws(() => run('pr-proof', 'media', '--check', 'example/tool', '23', head, head), { status: 2 });
+  assert.throws(() => readFileSync(join(cwd, 'review/proof.html')), { code: 'ENOENT' });
+});
+
+test('a retry cannot change the revision, PR identity or required surface', t => {
+  const { cwd, write, git, run } = fixture(t);
+  const head = git('rev-parse', 'HEAD');
+  const pr = ['interaction', 'example/tool', '23', head];
+  write('acceptance.json', { criteria: [{ outcome: 'Toggle', checks: ['video:toggle'] }] });
+  const record = (...args) => run('record-check', '.', ...args, '--', 'git', 'diff', '--check');
+  record(...pr);
+  const receipt = () => readFileSync(join(cwd, 'verification.json'), 'utf8');
+  const original = receipt();
+  for (const args of [['interaction', 'local'], ['code', ...pr.slice(1)], [...pr.slice(0, 3), 'main'],
+    ['interaction', 'example/tool', '24', head], ['interaction', 'example/other', '23', head]]) {
+    assert.throws(() => record(...args), /fresh run directory/);
+    assert.equal(receipt(), original);
+  }
+  assert.throws(() => run('record-check', '.', ...pr, '--', './nonexistent-command'), /ENOENT/);
+  assert.throws(() => run('pr-proof', '--check', '.'), /did not finish/);
+  assert.throws(() => record('interaction', 'local'), /fresh run directory/);
+  record(...pr);
+  git('commit', '--allow-empty', '-qm', 'Review change');
+  assert.throws(() => record(...pr), /fresh run directory/);
+  assert.equal(receipt(), original);
+});
+
+test('completion binds a real check, planned outcomes and both reports to the tested head', t => {
+  const { cwd, write, git, render, run } = fixture(t);
+  const head = git('rev-parse', 'HEAD');
+  const plan = { criteria: [{ outcome: 'List orders', checks: ['e2e:list'] }] };
+  const check = () => run('pr-proof', '--check', '.');
+  const record = () => run('record-check', '.', 'code', 'example/tool', '23', head, '--', 'git', 'diff', '--check');
+  const blocked = pattern => assert.throws(check, e => e.status === 1 && pattern.test(e.stderr));
+  blocked(/verification.json/);
+  write('verification.json', { unrelated: true });
+  assert.throws(record, /acceptance.json/);
+  write('acceptance.json', plan);
+  assert.throws(record, /fresh run directory/);
+  assert.equal(readFileSync(join(cwd, 'verification.json'), 'utf8'), '{"unrelated":true}');
+  rmSync(join(cwd, 'verification.json'));
+  record();
+  mkdirSync(join(cwd, 'media'));
+  write('media/acceptance.json', plan);
+  render();
+  blocked(/List orders/);
+  const tests = [{ title: 'List', e2e: 'list', status: 'passed', observed: '2 orders' }];
+  write('media/manifest.json', { head, tests });
+  blocked(/proof.html/);
+  render();
+  assert.match(check().toString(), /COMPLETE/);
+  rmSync(join(cwd, 'acceptance.json'));
+  blocked(/plan/);
+  write('acceptance.json', { criteria: [...plan.criteria, { outcome: 'Windows', checks: ['e2e:windows'] }] });
+  blocked(/plan/);
+  write('acceptance.json', plan);
+  write('review/decisions.html', 'stale');
+  blocked(/decisions.html/);
+  write('media/acceptance.json', { criteria: [{ outcome: 'Easier', checks: ['e2e:list'] }] });
+  render();
+  blocked(/plan/);
+  write('media/acceptance.json', { criteria: [{ ...plan.criteria[0], gap: 'Windows unavailable' }] });
+  render();
+  blocked(/^Not verified: List orders\s*$/);
+  write('media/acceptance.json', { criteria: [{ outcome: 'Easier', checks: ['e2e:list'], gap: 'Windows unavailable' }] });
+  render();
+  blocked(/plan/);
+  write('media/acceptance.json', plan);
+  write('media/manifest.json', { head, tests: [...tests, { title: 'Other', status: 'failed' }] });
+  render();
+  blocked(/failed/);
+  write('media/manifest.json', { head, tests });
+  write('media/structure.json', { head, rules: [{ rule: 'broken', passed: 'false' }] });
+  render();
+  blocked(/structure.json/);
+  git('commit', '--allow-empty', '-qm', 'Review changes');
+  blocked(/revision/);
+});
+
+test('local work needs no reports, but a failed verification cannot reuse a pass', t => {
+  const { cwd, write, git, run } = fixture(t);
+  const head = git('rev-parse', 'HEAD');
+  mkdirSync(join(cwd, 'media'));
+  const plan = { criteria: [{ outcome: 'Read', checks: ['e2e:read'] }] };
+  write('acceptance.json', plan);
+  write('media/acceptance.json', plan);
+  write('media/manifest.json', { head, tests: [{ title: 'Read', e2e: 'read', status: 'passed', observed: '200' }] });
+  const record = code => run('record-check', '.', 'code', 'local', '--', process.execPath, '-e', `process.exit(${code})`);
+  record(0);
+  assert.match(run('pr-proof', '--check', '.').toString(), /COMPLETE/);
+  assert.throws(() => record(7), e => e.status === 7);
+  assert.throws(() => run('pr-proof', '--check', '.'), /verification failed/);
+});
+
+test('interaction requires a planned recording, not just a screenshot or a preview', t => {
+  const { cwd, write, git, run } = fixture(t);
+  const head = git('rev-parse', 'HEAD');
+  mkdirSync(join(cwd, 'media'));
+  const checks = ['screen:toggle'];
+  const plan = { criteria: [{ outcome: 'Toggle', checks }] };
+  const record = () => run('record-check', '.', 'interaction', 'local', '--', 'git', 'diff', '--check');
+  const check = () => run('pr-proof', '--check', '.');
+  write('acceptance.json', plan);
+  write('media/acceptance.json', plan);
+  write('media/manifest.json', { head, tests: [{ title: 'Toggle', e2e: 'toggle', status: 'passed',
+    screenshots: [{ file: 'open.png' }], video: 'click.webm' }] });
+  write('media/open.png', 'image');
+  write('media/click.webp', 'preview');
+  record();
+  assert.throws(check, /video:/);
+  checks.push('video:toggle');
+  write('acceptance.json', plan);
+  write('media/acceptance.json', plan);
+  record();
+  assert.throws(check, /Toggle/);
+  write('media/click.webm', 'recording');
+  assert.match(check().toString(), /COMPLETE/);
+});

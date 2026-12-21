@@ -35,7 +35,8 @@ Artifact flow, signal routing, precedence rules, and budget constraints across t
 | Review fix verified | `verify-gate` | Send the updated diff and evidence for the next independent round |
 | Blockers at round 3 or required review unavailable | `simplify-and-harden` | Stop blocked and report unresolved findings and follow-up |
 | Stack CI green after local verification and clean independent review | `control-session-orchestrator` | Run final automated PR review on current drafts before requesting human review |
-| Final evidence available, including blocked runs | `verify-gate` or `simplify-and-harden` | Apply the pipeline's PR proof rule once, then resolve intent with any gaps |
+| Recovery returned | `self-healing` | Resume the interrupted step or run `verify-gate` if the repair finished implementation. Preserve blockers and retry budgets. |
+| Final evidence available, including blocked runs | `verify-gate` or `simplify-and-harden` | Package applicable PR proof once, run the completion check on committed work and resolve intent with any gaps |
 | Drift exit (strong signal) | `context-surfing` | Stop execution, write handoff file, notify user |
 | Weak drift signal | `context-surfing` | One local re-anchor, one cold-context check, then escalate or exit |
 | Intent Check fired | `intent-framed-agent` | Pause, evaluate scope, user decides |
