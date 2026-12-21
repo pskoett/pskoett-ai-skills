@@ -229,14 +229,27 @@ On 2026-12-21, the CI skill suite exited 1 with identical output before
 and after the interactive review changes (baseline `f7d61da`). The strict
 permission check still rejects `self-healing-ci`. No CI skills changed.
 
+The 2.10.0 release check and a clean archive of `origin/main` at `e541a20`
+both exited 1. Comparing the complete CI suite output showed no difference.
+
+### Skill Review Proposal
+- Approval: pending
+- Application: proposed
+- In `skills/skill-tester-ci/scripts/run-tests.sh`, count zero matches once and check permissions in each workflow block rather than matching documentation. Review the `self-healing-ci` write requirements separately before changing policy. No permission change tested or applied.
+
 ### Metadata
 - Pattern-Key: validation.ci_skill_preexisting_permission_failure
-- Recurrence-Count: 2
+- Recurrence-Count: 3
 - First-Seen: 2026-10-25
 - Last-Seen: 2026-12-21
 - Related Files: skills/skill-tester-ci/scripts/run-tests.sh, skills/self-healing-ci/references/workflow-example.md
 - See Also: https://ampcode.com/threads/T-01a1745a-d748-76f8-840f-3df0e1fe6be8
 - See Also: https://ampcode.com/threads/T-01a298f4-871d-7659-abc8-a2524f86d10b
+- See Also: https://ampcode.com/threads/T-01a297c1-a296-76fe-90e0-2ec789d3f6e3
+
+### Handoff
+- Promotion target: CI permission check, pending approval.
+- Distilled rule: Compare failures with the unchanged base and keep the policy failure visible until resolved.
 
 ---
 

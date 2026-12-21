@@ -1,5 +1,17 @@
 # Changelog
 
+## 2.10.0 - 2026-12-21
+
+### Added
+- `irrefutable-proof` builds offline PR reports and a searchable decision timeline from explicit public Git trailers. Reviewers can follow each outcome to its checks, screenshots, recordings and animated Projections. Rendering makes no model calls.
+- `/irrefutable-proof setup` inspects existing verification jobs and proposes how to collect evidence. GitHub publication requires separate approval.
+
+### Changed
+- The pipeline carries named outcomes from intent through verification and review. It generates local reports by default for PRs that change behavior, architecture or high-impact configuration. Missing or stale evidence leaves outcomes unproven.
+- Independent review stops after three rounds. Stacked PRs require current green checks and a final automated review before human review.
+
+---
+
 ## 2.9.2 - 2026-12-04
 
 ### Removed
