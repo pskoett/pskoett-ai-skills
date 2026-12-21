@@ -261,3 +261,47 @@ files and 224 insertions. Use gh for retrieval and Git for diff statistics.
 - Recurrence-Count: 1
 - First-Seen: 2026-10-27
 - Last-Seen: 2026-10-27
+
+---
+
+## [HEAL-20261221-001] isolate-git-fixture-signing
+
+**Logged**: 2026-12-21T08:45:33Z
+**Status**: verified
+**Trigger**: env-issue
+**Area**: tests
+**Priority**: low
+
+### Failure and Diagnosis
+Creating synthetic history for PR proof failed with `No signing key is available for this commit`. The disposable repository inherited signing for the orb identity, which cannot sign as a fixture author.
+
+### Fix and Verification
+Set `commit.gpgsign=false` only in the disposable fixture. Both commits succeeded, `git log` listed two revisions, and `projections compare` reported three changes. Leave the project and global Git settings alone.
+
+### Metadata
+- Pattern-Key: tests.fixture_git_signing
+- Recurrence-Count: 1
+- First-Seen: 2026-12-21
+- Last-Seen: 2026-12-21
+
+---
+
+## [HEAL-20261221-002] playwright-video-runtime
+
+**Logged**: 2026-12-21T08:51:03Z
+**Status**: verified
+**Trigger**: env-issue
+**Area**: tests
+**Priority**: low
+
+### Failure and Diagnosis
+Playwright 1.58.2 on Node 26 stalled after downloading ffmpeg and timed out closing video contexts. The scratch test also matched both a button and the empty-state text with `getByText('Clear filters')`.
+
+### Fix and Verification
+Used Node 22 for the same Playwright version with a fresh `PLAYWRIGHT_BROWSERS_PATH` and selected the button by role. `playwright install ffmpeg` completed. All three Chromium cases passed, and the collector retained three screenshots and two recordings.
+
+### Metadata
+- Pattern-Key: tests.playwright_video_runtime
+- Recurrence-Count: 1
+- First-Seen: 2026-12-21
+- Last-Seen: 2026-12-21

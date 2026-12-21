@@ -18,6 +18,10 @@
     },
     "eval-creator-ci": {},
     "intent-framed-agent": {},
+    "irrefutable-proof": {
+      "user-invocable": true,
+      "argument-hint": "[PR number or URL]"
+    },
     "learning-aggregator": {
       "user-invocable": true,
       "argument-hint": "[--since YYYY-MM-DD] [--min-recurrence N] [--area AREA]"

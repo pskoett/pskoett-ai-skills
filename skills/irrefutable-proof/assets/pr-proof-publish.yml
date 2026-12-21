@@ -1,0 +1,58 @@
+name: PR proof publish
+on:
+  workflow_run:
+    workflows: [PR proof]
+    types: [completed]
+permissions:
+  actions: read
+  contents: read
+  pull-requests: write
+
+jobs:
+  publish:
+    # Fail closed if GitHub cannot associate the run with a PR (e.g. some forks).
+    if: >-
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.path == '.github/workflows/pr-proof.yml' &&
+      github.event.workflow_run.conclusion != 'cancelled' &&
+      github.event.workflow_run.pull_requests[0].number
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      NUMBER: ${{ github.event.workflow_run.pull_requests[0].number }}
+      HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+      PR_PROOF_RUN_ID: ${{ github.event.workflow_run.id }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+      - uses: actions/download-artifact@v5
+        with:
+          # No match (e.g. a failed setup) still allows a timeline with no test verdict.
+          pattern: pr-proof
+          merge-multiple: true
+          path: ${{ runner.temp }}/evidence
+          run-id: ${{ env.PR_PROOF_RUN_ID }}
+          github-token: ${{ github.token }}
+
+      # Only trusted code runs. Fetch commit metadata without checking out PR files.
+      - name: Rebuild from bounded data and public trailers
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          pr="repos/$GITHUB_REPOSITORY/pulls/$NUMBER"
+          base=$(gh api "$pr" --jq 'select(.state == "open" and .head.sha == env.HEAD_SHA) | .base.sha')
+          if [[ -z "$base" ]]; then exit 0; fi
+          history="$RUNNER_TEMP/history.git"
+          git init --bare -q "$history"
+          git -C "$history" -c credential.helper='!gh auth git-credential' fetch -q --no-tags --filter=blob:none \
+            "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$base" "$HEAD_SHA" || echo '::warning::History unavailable'
+          GIT_DIR="$history" node .github/pr-proof/pr-proof.mjs "$RUNNER_TEMP/evidence" "$RUNNER_TEMP/review" \
+            "$GITHUB_REPOSITORY" "$NUMBER" "$HEAD_SHA" "$base"
+          current=$(gh api "$pr" --jq 'select(.state == "open") | .head.sha')
+          if [[ "$current" != "$HEAD_SHA" ]]; then exit 0; fi
+          for pair in 'proof:PR%20proof' 'decisions:Decision%20timeline'; do
+            gh api --silent -X PUT "$pr/artifacts/${pair#*:}" -f type=embedded_html \
+              -f "commit_oid=$HEAD_SHA" -F "body=@$RUNNER_TEMP/review/${pair%:*}.html"
+          done

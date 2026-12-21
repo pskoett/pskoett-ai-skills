@@ -113,6 +113,8 @@ Passing compile, unit tests, and lint is **not** enough to claim the solution wo
 
 A proxy or mocked test fails Phase 5 even when Phases 1–4 are green.
 
+When the user asks for PR proof artifacts or the repository uses them, hand the exact revision, run results, inspected media and gaps to `irrefutable-proof` if installed. It packages the evidence and explicit public decision trailers for reviewers. Generating a report never changes this gate's verdict or authorizes publication.
+
 ## Step 3: Fix Loop
 
 When a phase fails:

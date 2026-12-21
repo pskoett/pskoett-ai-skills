@@ -165,6 +165,7 @@ skills/
 | [skill-pipeline](skills/skill-pipeline/) | Classifies tasks and selects which skills to run and how much review each task needs |
 | [simplify-and-harden](skills/simplify-and-harden/) | Reviews completed work to simplify code, address security risks, add brief documentation, and re-run checks |
 | [verify-gate](skills/verify-gate/) | Runs compile, tests, lint, custom checks, and irrefutable end-to-end proof (with screenshots/recordings when visual) between implementation and quality review |
+| [irrefutable-proof](skills/irrefutable-proof/) | Packages an existing run as offline PR proof and a searchable decision timeline from explicit Git trailers. Includes optional [GitHub Actions templates](skills/irrefutable-proof/references/github.md). |
 | [learning-aggregator](skills/learning-aggregator/) | Reads .learnings/ files across sessions, finds patterns, and ranks candidates for promotion into rules |
 | [pre-flight-check](skills/pre-flight-check/) | Checks relevant learnings, errors, and eval status before work begins |
 | [eval-creator](skills/eval-creator/) | Creates permanent eval cases from promoted learnings and runs regression checks |
