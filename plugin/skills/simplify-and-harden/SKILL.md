@@ -172,6 +172,7 @@ Before signaling completion:
 2. If it made no edits, reuse the immediately preceding `verify-gate` evidence when it still covers the reviewed diff.
 3. If verification fails, return to implementation with the diagnostics rather than signaling completion.
 4. If no applicable verification exists, record `not-run`, set `review_followup_required: true`, and do not claim the task is fully verified.
+5. For PR proof, return the final revision, named checks and gaps to the pipeline. Invalidate earlier captures after edits. Re-run affected scenarios and leave any criterion without evidence for the final head unproven.
 
 ## Output Summary
 

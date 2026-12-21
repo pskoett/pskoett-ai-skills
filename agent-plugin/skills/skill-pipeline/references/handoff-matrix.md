@@ -8,7 +8,9 @@ Artifact flow, signal routing, precedence rules, and budget constraints across t
 |----------------|----------|-------------------|
 | `morpheus` | `## Morpheus Check` or pass decision (in-session) | `intent-framed-agent` (chosen direction & questioned assumptions), explicit `/plan-interview` (when invoked) |
 | `plan-interview` (opt-in only) | `docs/plans/plan-NNN-<slug>.md` | `intent-framed-agent` (context), `context-surfing` (wave anchor), optional `control-session-orchestrator` work-unit breakdown |
-| `intent-framed-agent` | Intent Frame (in-session) | `session-context` (retrieval task and scope), then `context-surfing` (wave anchor), handoff files on exit |
+| `intent-framed-agent` | Intent Frame, named outcomes and pending public decisions | `session-context` (scope), `context-surfing` (anchor), `verify-gate` (criteria), relevant commits (public trailers only) |
+| `verify-gate` | Tested revision, named checks, attempts, captures and gaps | `simplify-and-harden` (re-verify edits), `irrefutable-proof` (final head only) |
+| `irrefutable-proof` | Local `proof.html` and `decisions.html` | PR reviewer. Never a gate signal or permission to publish. |
 | `session-context` | Cited prior-session brief or explicit no-match/unavailable status (in-session) | `intent-framed-agent` (refine approach; resolve material conflicts without treating history as authority) |
 | `context-surfing` | `.context-surfing/handoff-[slug]-[timestamp].md` | Next session (resume), `plan-interview` (replanning input) |
 | `simplify-and-harden` | `learning_loop.candidates` (YAML) | `self-improvement` (pattern logging) |
@@ -33,6 +35,7 @@ Artifact flow, signal routing, precedence rules, and budget constraints across t
 | Review fix verified | `verify-gate` | Send the updated diff and evidence for the next independent round |
 | Blockers at round 3 or required review unavailable | `simplify-and-harden` | Stop blocked and report unresolved findings and follow-up |
 | Stack CI green after local verification and clean independent review | `control-session-orchestrator` | Run final automated PR review on current drafts before requesting human review |
+| Final evidence available, including blocked runs | `verify-gate` or `simplify-and-harden` | Apply the pipeline's PR proof rule once, then resolve intent with any gaps |
 | Drift exit (strong signal) | `context-surfing` | Stop execution, write handoff file, notify user |
 | Weak drift signal | `context-surfing` | One local re-anchor, one cold-context check, then escalate or exit |
 | Intent Check fired | `intent-framed-agent` | Pause, evaluate scope, user decides |

@@ -14,7 +14,7 @@ Full pipeline (Large/Long-running):
 ```
 [morpheus] → [plan-interview (explicit opt-in only)] → [initial intent frame] → [session-context]
   → [finalize approach] → [execution: intent monitoring + context-surfing]
-  → [verify-gate] → [simplify-and-harden] → [self-improvement]
+  → [verify-gate] → [simplify-and-harden] → [PR proof when applicable] → [self-improvement]
        ↳ on failure → [self-healing] → re-verify
 ```
 
@@ -42,7 +42,7 @@ Full pipeline (Large/Long-running):
 
 5. **Heal on failure (inner-loop recovery)** — Any time a command, test, build, lint, missing helper, environment drift, or external service issue blocks progress, route into `self-healing`. The loop: diagnose root cause, write/apply the patch (artifacts under `.learnings/heals/<HEAL-ID>/` only if files are generated), verify by re-running the failing operation, file the verified `HEAL-` entry to `.learnings/HEALS.md`. Most heals are recurrences — search `HEALS.md` by `Pattern-Key` first. At Recurrence ≥ 3 across distinct tasks, append a `Handoff` block to flag the entry for promotion via self-improvement.
 
-6. **Review**: After `verify-gate` passes, `simplify-and-harden` runs one self-pass in four phases:
+6. **Verify and review**: After `verify-gate` checks each named outcome and passes, `simplify-and-harden` runs one self-pass in four phases:
    - Simplify (clarity, dead code, naming, control flow)
    - Harden (validation, injection vectors, auth, secrets)
    - Document (max 5 comments on non-obvious decisions)
@@ -53,7 +53,9 @@ Full pipeline (Large/Long-running):
 
    Where independent review applies, follow the `simplify-and-harden` review loop. Count the first verdict as round 1. Stop on a clean verdict or report unresolved blockers after round 3. Before fixing a blocking bug or edge case, reproduce it with a failing regression test. Prove the test passes and rerun `verify-gate` before submitting the updated diff for fresh review.
 
-7. **Learn** — `self-improvement` ingests `learning_loop.candidates` from S&H plus `Handoff` blocks from recurring heals. Logs entries with `pattern_key`. Promotes recurring patterns (>= 3 occurrences, >= 2 tasks, 30 days) to project memory.
+7. **PR proof** — Apply the pipeline's PR proof rule to the final evidence, even when the gate is blocked or review is skipped.
+
+8. **Learn** — `self-improvement` ingests `learning_loop.candidates` from S&H plus `Handoff` blocks from recurring heals. Logs entries with `pattern_key`. Promotes recurring patterns (>= 3 occurrences, >= 2 tasks, 30 days) to project memory.
 
 ### Wave Anchor Composition
 
@@ -96,7 +98,7 @@ For breadth work (Batch tasks: multiple features, issue triage, batch hardening)
 
 7. **Route PRs**: When authorized, publish parallel features as stacked draft PRs per `control-session-orchestrator`. Require local verification, clean independent review, green CI and then a clean automated PR review on the current stack before requesting human review. Recheck affected layers after a fix or restack without resetting the review budget.
 
-8. **Learn** — Emit normal `simplify-and-harden` learning candidates for `self-improvement`.
+8. **PR proof and learning** — Package only the final combined PR run when applicable. Emit normal `simplify-and-harden` learning candidates for `self-improvement`.
 
 ### Batch invariants
 

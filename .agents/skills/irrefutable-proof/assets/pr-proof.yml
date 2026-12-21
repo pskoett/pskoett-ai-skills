@@ -1,0 +1,64 @@
+name: PR proof
+on: pull_request
+permissions:
+  contents: read
+concurrency:
+  group: pr-proof-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  record:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+      PR_PROOF_HEAD: ${{ github.event.pull_request.head.sha }}
+      BASE_SHA: ${{ github.event.pull_request.base.sha }}
+      NUMBER: ${{ github.event.pull_request.number }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      # Adapt these two steps to the repository. Keep failed test runs red.
+      - name: Record the real verification run
+        env:
+          PLAYWRIGHT_JSON_OUTPUT_FILE: ${{ runner.temp }}/report.json
+        run: |
+          npm ci
+          npx --no-install playwright install --with-deps chromium
+          npx --no-install playwright test --reporter=json --output="$RUNNER_TEMP/results"
+      - name: Collect evidence even on failure
+        if: ${{ !cancelled() }}
+        run: node .github/pr-proof/collect-playwright.mjs "$RUNNER_TEMP/report.json" "$RUNNER_TEMP/results" "$RUNNER_TEMP/pr-proof"
+
+      # Run any repository-specific Projections comparison here, writing into $RUNNER_TEMP/pr-proof.
+      - name: Include public criteria for this PR if configured
+        if: ${{ !cancelled() }}
+        run: |
+          criteria=".github/pr-proof/acceptance/$NUMBER.json"
+          if [[ -f "$criteria" && ! -L "$criteria" ]]; then
+            mkdir -p "$RUNNER_TEMP/pr-proof"
+            cp "$criteria" "$RUNNER_TEMP/pr-proof/acceptance.json"
+          fi
+      - uses: actions/upload-artifact@v5
+        if: ${{ !cancelled() }}
+        with:
+          name: pr-proof
+          path: ${{ runner.temp }}/pr-proof/
+          if-no-files-found: error
+          retention-days: 14
+      - name: Build offline reports
+        if: ${{ !cancelled() }}
+        env:
+          PR_PROOF_RUN_ID: ${{ github.run_id }}
+        run: node .github/pr-proof/pr-proof.mjs "$RUNNER_TEMP/pr-proof" "$RUNNER_TEMP/review" "$GITHUB_REPOSITORY" "$NUMBER" "$HEAD_SHA" "$BASE_SHA"
+      - uses: actions/upload-artifact@v5
+        if: ${{ !cancelled() }}
+        with:
+          name: pr-proof-html
+          path: ${{ runner.temp }}/review/*.html
+          if-no-files-found: error
+          retention-days: 14

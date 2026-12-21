@@ -40,8 +40,20 @@ function load(name) {
 function list(value, max, valid) {
   return Array.isArray(value) && value.length <= max && value.every(valid) ? value : [];
 }
-const manifest = load('manifest.json');
-const structure = load('structure.json');
+const warnings = [];
+function evidence(name) {
+  const data = load(name);
+  if (data && data.head !== head) {
+    if (data.head !== undefined) {
+      warnings.push(`${name} targets a different or invalid revision. Results excluded.`);
+      return;
+    }
+    warnings.push(`${name} has no revision. Results shown for reference only.`);
+  }
+  return data;
+}
+const manifest = evidence('manifest.json');
+const structure = evidence('structure.json');
 const tests = list(manifest?.tests, 200, t => t && typeof t.title === 'string' && t.title.trim());
 const projections = list(structure?.projections, 100, p => Number.isSafeInteger(p?.changes) && p.changes >= 0 && (text(p.title) || text(p.id)));
 const rules = list(structure?.rules, 200, r => typeof r?.passed === 'boolean' && (text(r.rule) || text(r.description) || text(r.detail)));
@@ -64,23 +76,26 @@ function page(title, summary, body, styles = '') {
   <header>${repository} <span>/</span> <a href="${repo}/pull/${number}">PR #${number}</a>
   ${/^\d+$/.test(run) ? `<a href="${repo}/actions/runs/${run}">Run and originals</a>` : ''}
   <code title="${head}">${head.slice(0, 8)}</code></header>
-  <section><div><h1>${title}</h1>${summary}</div><aside aria-label="Reported results at PR head">
+  <section><div><h1>${title}</h1>${summary}</div><aside aria-label="Reported results">
     <div><b>Tests</b> ${verdict(tests, t => t.status === 'passed')}</div>
     <div><b>Structural rules</b> ${verdict(rules, r => r.passed)}</div>
-  </aside></section>${body}</main></html>\n`;
+  </aside></section>${warnings.map(w => `<p class="missing-note">${w}</p>`).join('')}${body}</main></html>\n`;
 }
 
 let remaining = 5_500_000;
 const missing = '<p class="missing-note">Media missing, unsupported or too large. Check the original evidence.</p>';
 const filename = /^[a-zA-Z0-9_-][\w.-]{0,179}\.[a-z0-9]+$/;
+const screenshots = row => list(row.screenshots, 40, s => typeof s?.file === 'string');
+function mediaSize(file, video) {
+  if (typeof file !== 'string' || !filename.test(file)) return 0;
+  const types = video ? ['webm', 'mp4'] : ['png', 'jpg', 'jpeg', 'gif', 'webp'];
+  return types.includes(file.split('.').at(-1)) ? size(join(media, file)) : 0;
+}
 function embed(file, label, video = false) {
-  if (typeof file !== 'string' || !filename.test(file)) return '';
-  const type = file.split('.').at(-1);
-  if (!(video ? ['webm', 'mp4'] : ['png', 'jpg', 'jpeg', 'gif', 'webp']).includes(type)) return '';
-  const path = join(media, file);
-  const bytes = size(path);
+  const bytes = mediaSize(file, video);
   if (!bytes || 4 * Math.ceil(bytes / 3) > remaining) return '';
-  const data = readFileSync(path, 'base64');
+  const type = file.split('.').at(-1);
+  const data = readFileSync(join(media, file), 'base64');
   remaining -= data.length;
   if (video) return `<video controls playsinline aria-label="${label}" src="data:video/${type};base64,${data}"></video>`;
   return `<img alt="${label}" src="data:image/${type === 'jpg' ? 'jpeg' : type};base64,${data}">`;
@@ -93,6 +108,42 @@ function playback(video, image, label) {
   const fallback = preview || embed(image, label);
   return `<div class="playback">${player}${fallback ? `${fallback}<p>Preview</p>` : ''}</div>
     ${!player && (video || !fallback) ? missing : ''}`;
+}
+
+function acceptance() {
+  const criteria = list(load('acceptance.json')?.criteria, 50, c => text(c?.outcome));
+  if (!criteria.length) return '<p class="missing-note">Unproven. No valid acceptance criteria supplied.</p>';
+
+  function resolve(key) {
+    const [kind, id] = key.split(':');
+    const rule = kind === 'rule';
+    const rows = rule ? rules : tests;
+    const matches = rows.filter(r => (rule ? r.rule : r.e2e) === id);
+    const failure = matches.find(r => rule ? !r.passed : failed(r));
+    const row = failure || matches[0];
+    if (!row) return { link: `${key} (missing)` };
+    const target = `${rule ? 'rule' : 'test'}-${rows.indexOf(row)}`;
+    const link = `<a href="#${target}">${key}</a>`;
+    if ((rule ? structure : manifest).head !== head) return { link: `${link} (no revision)` };
+    if (failure) return { link: `${link} (failed)`, failed: true };
+    if (matches.length !== 1) return { link: `${link} (multiple results)` };
+    if (!rule && status(row) !== 'passed') return { link: `${link} (${status(row)})` };
+    if (kind === 'screen') {
+      const shots = screenshots(row);
+      if (!shots.length || shots.some(s => !mediaSize(s.file, false))) return { link: `${link} (missing screenshot)` };
+    }
+    if (kind === 'video' && !mediaSize(row.video, true)) return { link: `${link} (no recording)` };
+    return { link, passed: true };
+  }
+
+  return criteria.map(c => {
+    const checks = list(c.checks, 20, key => typeof key === 'string' && /^(e2e|screen|video|rule):[\w.-]{1,80}$/.test(key)).map(resolve);
+    const gap = c.gap === undefined ? '' : text(c.gap) || 'Invalid gap description.';
+    const result = checks.some(r => r.failed) ? '<b class="fail">Failed</b>' :
+      checks.length && checks.every(r => r.passed) && !gap ? '<b class="pass">Verified</b>' : '<b class="unknown">Unproven</b>';
+    return `<div class="criterion">${result}<div>${text(c.outcome)}
+      <p>${checks.map(r => r.link).join(' · ') || 'No valid checks supplied.'}</p>${gap ? `<p>${gap}</p>` : ''}</div></div>`;
+  }).join('');
 }
 
 function proof() {
@@ -109,12 +160,13 @@ function proof() {
   const initial = Math.max(0, tests.findIndex(failed));
   const cases = tests.map((t, i) => {
     const title = text(t.title);
-    const shots = list(t.screenshots, 40, s => typeof s?.file === 'string');
+    const shots = screenshots(t);
     const recording = t.video || t.gif ? playback(t.video, t.gif, title) : '';
-    return `<details name="case" ${i === initial ? 'open' : ''}>
+    return `<details id="test-${i}" name="case" ${i === initial ? 'open' : ''}>
       <summary><b class="${failed(t) ? 'fail' : t.status === 'passed' ? 'pass' : 'unknown'}">${status(t)}</b>
       ${title}<span class="more">${count(shots.length, 'screenshot')}</span></summary>
       <code>${[text(t.project), text(t.file)].filter(Boolean).join(' · ')}</code>
+      ${text(t.observed) ? `<p>${text(t.observed, 600)}</p>` : ''}
       ${recording || (shots.length ? '' : '<p>No media recorded.</p>')}
       <div class="shots">${shots.map(s => {
         const caption = text(s.caption) || text(s.file);
@@ -122,15 +174,19 @@ function proof() {
       }).join('')}</div></details>`;
   }).join('');
   return page('PR proof', [projections.length ? count(changed.length, 'changed projection') : '', count(tests.length, 'test')].filter(Boolean).join(' · '), `
-    <nav aria-label="Jump to evidence"><a href="#structure">Structure</a><a href="#tests">Tests</a></nav>
+    <nav aria-label="Jump to evidence"><a href="#outcomes">Outcomes</a><a href="#structure">Structure</a><a href="#tests">Tests</a></nav>
+    <h2 id="outcomes">Agreed outcomes</h2>${acceptance()}
     <h2 id="structure">Structure</h2>
     ${diagrams || `<p>${projections.length ? 'No structural changes reported.' : 'No projection data available.'}</p>`}
     ${rules.length ? `<details ${rules.some(r => !r.passed) ? 'open' : ''}><summary>Structural rules<span class="more">${count(rules.length, 'rule')}</span></summary>
-      ${rules.map(r => `<p>${r.passed ? '<b class="pass">Passed</b>' : '<b class="fail">Failed</b>'} ${text(r.description) || text(r.rule)} ${text(r.detail)}</p>`).join('')}
+      ${rules.map((r, i) => `<p id="rule-${i}">${r.passed ? '<b class="pass">Passed</b>' : '<b class="fail">Failed</b>'} ${text(r.description) || text(r.rule)} ${text(r.detail)}</p>`).join('')}
       </details>` : '<p>No structural verdict available.</p>'}
     ${projections.length ? `<p>Compared: ${projections.map(p => text(p.title) || text(p.id)).join(', ')}</p>` : ''}
     <h2 id="tests">Tests</h2>${cases || '<p>No test results available.</p>'}
     <script>
+    document.querySelectorAll('.criterion a').forEach(a => a.onclick = () => {
+      document.querySelector(a.hash).closest('details').open = true;
+    });
     document.querySelectorAll('video').forEach(v => {
       const update = () => v.classList.toggle('ready', !v.error && v.readyState >= 2);
       v.onloadeddata = v.onerror = update;
@@ -194,7 +250,7 @@ function timeline(fields) {
     <div class="tools"><output aria-live="polite"></output><button form="filters" type="reset">Clear filters</button></div>
     ${fields.length > rows.length * 6 ? `<p>Showing the first ${rows.length} of ${fields.length / 6} commits.</p>` : ''}
     <ol>${rows.join('')}</ol><p id="empty" ${rows.length ? 'hidden' : ''}>${rows.length ? 'No matching commits. Clear filters to see all entries.' : 'No non-merge commits in this range.'}</p>
-    <footer>Labels and reasons come from self-reported Git trailers. Test results apply to the PR head.</footer>
+    <footer>Labels and reasons come from self-reported Git trailers. Test results describe the supplied run.</footer>
     <script>
     const form = document.querySelector('form'), query = form.querySelector('[type=search]'), rows = [...document.querySelectorAll('li')];
     const index = rows.map(row => (row.textContent + ' ' + row.querySelector('a').pathname).toLowerCase());

@@ -81,6 +81,10 @@ Rules:
   decision remains unresolved. Use reversible implementation choices within the
   request without making the user approve every technical detail.
 - Do not proceed while a material decision remains unresolved.
+- Give each observable success criterion a short, stable name, for example
+  `restore-draft` and `keep-published`. Carry the names and outcomes into
+  `verify-gate`, including criteria that cannot yet be tested. Change them
+  only when the agreed scope changes.
 
 ### Phase 1a: Session Context and Approach
 
@@ -124,6 +128,22 @@ This looks like it may be moving outside the stated intent.
 If the user already directed the pivot, update the active intent frame and
 continue under the enduring constraints. Otherwise ask whether the apparent
 pivot is intentional. If not, return to the original scope.
+
+### Capture decisions when they happen
+
+At framing and when a material alternative, scope change, correction or approval
+arises, keep the choice beside the affected criterion in the active frame.
+For a public decision, prepare the relevant commit subject and optional Git
+trailers then. Use `Decision-By: author` for an explicit author request,
+`agent` for your choice, `approved` for explicit author approval or `correction`
+for an author correction. Add `Decision-Why:` only for an explicit public reason.
+Omit uncertain or private details. Never turn a chat, prior session or inferred
+motive into a public note.
+
+When making the relevant commit, include the prepared trailers in its final
+block and check them with `git log -1 --format='%(trailers)'`. If the work
+continues elsewhere, carry pending choices with the frame. Do not create or
+rewrite commits just to populate a timeline.
 
 ### Phase 3: Intent Resolution
 
@@ -192,8 +212,10 @@ Use this skill as the execution-contract layer for non-trivial coding work:
 4. `session-context` (bounded prior-session evidence, then finalize the approach)
 5. `context-surfing` (optional context-quality monitoring for Large,
    Long-running, or explicitly context-sensitive execution)
-6. `simplify-and-harden` (post-completion quality/security pass)
-7. `self-improvement` (capture recurring patterns and promote durable rules)
+6. `verify-gate` (check each named outcome and retain gaps)
+7. `simplify-and-harden` (post-completion quality/security pass)
+8. `irrefutable-proof` (package final PR evidence when applicable)
+9. `self-improvement` (capture recurring patterns and promote durable rules)
 
 Intent monitoring continues during execution; session-context is a bounded
 preparation step, not another monitor. `morpheus` tests whether the task itself
@@ -234,7 +256,7 @@ re-grounded.
 
 - **Intent frame artifact** — consumed by context-surfing as part of the wave
   anchor and copied verbatim into handoff files on drift exit.
-- **Intent resolution** — signals task completion, which triggers
-  simplify-and-harden.
+- **Intent resolution** — report what verification established and keep
+  unproven criteria under open items.
 - **Drift observations** — scope drift patterns can be logged to
   self-improvement as learnings if they recur.

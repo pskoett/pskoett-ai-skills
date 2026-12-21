@@ -20,7 +20,7 @@
     "intent-framed-agent": {},
     "irrefutable-proof": {
       "user-invocable": true,
-      "argument-hint": "[PR number or URL]"
+      "argument-hint": "[setup | PR number or URL]"
     },
     "learning-aggregator": {
       "user-invocable": true,
@@ -54,9 +54,12 @@
   "installed": [
     "context-surfing",
     "intent-framed-agent",
+    "irrefutable-proof",
     "morpheus",
     "plan-interview",
     "self-improvement",
-    "simplify-and-harden"
+    "simplify-and-harden",
+    "skill-pipeline",
+    "verify-gate"
   ]
 }

@@ -7,8 +7,10 @@ To prepare a change in the target repository, review existing workflows first. F
 ```sh
 mkdir -p .github/pr-proof .github/workflows
 cp -n "$SKILL"/scripts/* .github/pr-proof/
-cp -n "$SKILL"/assets/pr-proof*.yml .github/workflows/
+cp -n "$SKILL"/assets/pr-proof.yml .github/workflows/
 ```
+
+The recording template passes `PR_PROOF_HEAD` to collectors. It includes `.github/pr-proof/acceptance/NUMBER.json` for that PR only when present. For an existing CI job, copy the same reviewed public mapping to `pr-proof/acceptance.json` from the project's own acceptance source instead. Never mine chat or a PR description for it. Without a mapping the reports still show tests and decisions, with acceptance unproven. Copy `assets/pr-proof-publish.yml` separately only after approval.
 
 1. Adapt `pr-proof.yml` to the project's actual setup and verification command. The npm example assumes a lockfile, Playwright Test, Chromium and screenshot/video capture enabled. Replace the two recording steps for other runners. Produce fresh inputs under `$RUNNER_TEMP/pr-proof` for `HEAD_SHA` only. Run any reviewed, model-free Projections extraction in this read-only job, never in the publisher. Keep test and rule failures red. Upload evidence even when checks fail.
 2. Review the downloadable `pr-proof` originals and `pr-proof-html` reports first. The templates retain them for 14 days. Treat PR-generated files as untrusted. Use isolated hosted runners and disposable test accounts. Never pass secrets to PR code. Repositories without the PR Artifacts API can omit `pr-proof-publish.yml` and use the downloads alone.

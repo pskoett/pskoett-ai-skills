@@ -27,9 +27,11 @@ function walk(suite) {
   for (const child of suite.suites ?? []) walk(child);
   for (const spec of suite.specs ?? []) {
     for (const test of spec.tests) {
+      const labels = test.annotations?.filter(a => a.type === 'proof');
+      const e2e = test.expectedStatus === 'passed' && labels?.length === 1 ? labels[0].description : undefined;
       for (const [index, result] of test.results.entries()) {
         const attempt = test.results.length > 1 ? ` (attempt ${index + 1})` : '';
-        const row = { title: spec.title + attempt, file: spec.file, project: test.projectName, status: result.status, screenshots: [] };
+        const row = { title: spec.title + attempt, file: spec.file, project: test.projectName, e2e, status: result.status, screenshots: [] };
         const id = tests.push(row);
         for (const a of result.attachments ?? []) {
           if (['image/png', 'image/jpeg'].includes(a.contentType)) {
@@ -51,4 +53,4 @@ function walk(suite) {
   }
 }
 walk(JSON.parse(readFileSync(report, 'utf8')));
-writeFileSync(join(media, 'manifest.json'), JSON.stringify({ tests }, null, 2));
+writeFileSync(join(media, 'manifest.json'), JSON.stringify({ head: process.env.PR_PROOF_HEAD, tests }, null, 2));

@@ -1,0 +1,112 @@
+/* Adapted from pskoett/pmx-canvas e957e7cc (see PMX-LICENSE.txt). */
+:root {
+  color-scheme: light dark;
+  --paper: light-dark(#fff, #0f1d31);
+  --wash: light-dark(#f5f7fa, #081524);
+  --ink: light-dark(#152337, #e6eef7);
+  --body: light-dark(#42536a, #bfcee1);
+  --muted: light-dark(#5c6b80, #9eb1c9);
+  --line: light-dark(#dce3eb, #283d58);
+  --green: light-dark(#11694f, #71daba);
+  --amber: light-dark(#905408, #f4c542);
+  --violet: light-dark(#6a43b1, #c7a6ff);
+  --red: light-dark(#ae3041, #ff9caa);
+}
+* { box-sizing: border-box }
+body { margin: 0; background: var(--paper); color: var(--body); font: 15px/1.55 'IBM Plex Sans',system-ui,sans-serif }
+main { max-width: 980px; margin: auto; padding: 0 clamp(16px,4vw,40px) 24px; overflow-wrap: anywhere }
+header, section, form, nav, .meta, .more, aside div, .tools { display: flex; align-items: center; gap: 10px; flex-wrap: wrap }
+header { padding: 20px 0; color: var(--ink); font-size: 14px; font-weight: 600; border-bottom: 1px solid var(--line) }
+header span { color: var(--muted); font-weight: 400 }
+header code { margin-left: auto }
+code, time, small { font: 12px/1.5 'IBM Plex Mono',ui-monospace,monospace; color: var(--muted) }
+a { color: var(--ink); text-underline-offset: 3px; text-decoration-color: var(--line) }
+a:hover { text-decoration-color: currentColor }
+section { justify-content: space-between; padding: 28px 0; font-size: 14px; color: var(--muted) }
+h1 { margin: 0 0 6px; color: var(--ink); font-size: clamp(27px,4vw,36px); letter-spacing: -.045em; line-height: 1.15 }
+aside { background: var(--wash); border-radius: 10px; padding: 10px 15px; font-size: 13px; min-width: 260px }
+aside div { justify-content: space-between; gap: 4px 18px; padding: 2px 0 }
+aside b { color: var(--body); font-weight: 550 }
+.pass, .approved { color: var(--green) }
+.fail { color: var(--red) }
+.missing-note, .correction { color: var(--amber) }
+.agent { color: var(--violet) }
+.unknown { color: var(--muted) }
+form { justify-content: space-between; border-bottom: 1px solid var(--line); padding-bottom: 12px }
+nav { gap: 4px; margin-left: -7px }
+label, button, input { color: inherit; font: inherit; font-size: 13px; border: 0; border-radius: 7px; background: transparent }
+button, label { position: relative; cursor: pointer; font-weight: 550; padding: 8px; white-space: nowrap }
+label input { position: absolute; inset: 0; margin: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer }
+label:has(:checked) { background: var(--ink); color: var(--paper) }
+small { color: inherit; margin-left: 5px; opacity: .85 }
+input[type=search] { border: 1px solid var(--line); padding: 9px 12px; width: min(100%,245px); font-size: 14px }
+input::placeholder { color: var(--muted) }
+label:has(:focus-visible), :focus-visible { outline: 2px solid var(--violet); outline-offset: 2px }
+button:hover, label:not(:has(:checked)):hover, summary:hover .more { background: var(--wash); color: var(--ink) }
+.tools { color: var(--muted); font-size: 13px; justify-content: space-between }
+main:has(#all:checked) .tools:not(.searching) { display: none }
+ol { padding: 0; list-style: none; margin: 0; color: var(--ink) }
+li { position: relative; padding-left: 48px }
+li:before { content: ''; position: absolute; left: 16px; top: 0; bottom: 0; border-left: 1px solid var(--line) }
+li:first-child:before { top: 32px }
+li:last-child:before { bottom: auto; height: 32px }
+li:only-child:before { display: none }
+details { border-bottom: 1px solid var(--line) }
+summary { list-style: none; cursor: pointer; padding: 22px 0; font-size: 14px }
+summary::-webkit-details-marker { display: none }
+.mark { display: grid; place-items: center; position: absolute; top: 17px; left: 0; width: 33px; height: 33px; border-radius: 50%; background: color-mix(in srgb,currentColor 10%,var(--paper)); box-shadow: 0 0 0 4px var(--paper) }
+.mark { font: 600 12px ui-monospace, monospace }
+.meta { justify-content: space-between; font-size: 13px; gap: 4px 12px }
+.meta b { font-weight: 600 }
+strong { display: block; font-size: 18px; line-height: 1.35; letter-spacing: -.022em; margin: 6px 0 5px; color: var(--ink); font-weight: 650 }
+.reason { display: block; color: var(--body); max-width: 79ch }
+.more { margin: 8px 0 -4px -6px; padding: 4px 6px; width: fit-content; font-size: 12px; color: var(--muted); border-radius: 5px }
+.more:before { content: ''; width: 6px; height: 6px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(-45deg) }
+details[open] .more:before { transform: translateY(-2px) rotate(45deg) }
+.more code { border-left: 1px solid var(--line); padding-left: 10px }
+.files { background: var(--wash); border-radius: 8px; padding: 14px 16px; margin: -10px 0 20px; font-size: 13px; color: var(--body) }
+.files code { display: block; color: inherit; margin-bottom: 5px }
+.files a { display: inline-block; margin-top: 5px; font-weight: 600 }
+#empty { text-align: center; padding: 36px 0 }
+footer, #hint { font-size: 13px; color: var(--muted) }
+footer { padding: 16px 0 0 48px }
+.proof nav { margin: 0; padding-bottom: 14px; gap: 8px; border-bottom: 1px solid var(--line) }
+.proof nav a { background: var(--wash); border-radius: 7px; padding: 8px 12px; font-size: 13px; font-weight: 600; text-decoration: none }
+.proof nav a:hover { background: var(--ink); color: var(--paper) }
+.proof h2 { margin: 28px 0 0; color: var(--ink); font-size: 22px; letter-spacing: -.035em; scroll-margin: 12px }
+.proof summary { display: flex; align-items: center; gap: 8px 16px; padding: 16px 0; font-size: 16px; line-height: 1.4; font-weight: 600; color: var(--ink) }
+.proof .more { flex-shrink: 0; margin: 0 0 0 auto; font-weight: 400 }
+.proof .more:before { order: 1; margin-right: 4px }
+.proof b { font-size: 13px; white-space: nowrap }
+.proof details[open] { padding-bottom: 16px }
+.proof details > code { display: block; margin: -6px 0 14px }
+.proof p, figcaption { color: var(--muted); font-size: 13px; margin: 8px 0 0 }
+.criterion { display: grid; grid-template-columns: 82px 1fr; padding: 14px 0; border-bottom: 1px solid var(--line); color: var(--ink); font-weight: 550 }
+.criterion p { margin-top: 4px; font-weight: 400 }
+.criterion a { color: var(--violet); text-decoration-color: currentColor }
+.proof :target:not(h2) { outline: 2px solid var(--violet); outline-offset: 4px; scroll-margin-top: 16px }
+.proof .missing-note { color: var(--amber); padding: 12px; background: var(--wash); border-radius: 8px }
+.missing-note + nav, .missing-note + form { margin-top: 18px }
+.proof details img, .proof video { display: block; width: 100%; max-height: 65vh; object-fit: contain; background: var(--wash); border-radius: 10px; border: 1px solid var(--line) }
+.proof video { background: #081524 }
+.playback:has(img) video:not(.ready), .playback video.ready ~ * { display: none }
+.shots { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,210px),1fr)); gap: 16px; margin-top: 16px }
+figure { margin: 0; min-width: 0 }
+figure:has(.large) { grid-column: 1/-1 }
+.proof [role=button] { cursor: zoom-in }
+.proof details img.large { max-height: none; cursor: zoom-out }
+@media (max-width: 670px) {
+  .proof summary { display: grid; gap: 5px; font-size: 15px }
+  .proof .more { margin: 0; padding-left: 0 }
+  .proof .more:before { order: 0 }
+  section { padding: 20px 0; gap: 16px }
+  aside, input[type=search] { width: 100%; min-width: 0 }
+  input[type=search] { order: -1; font-size: 16px }
+  header { gap: 7px; padding: 14px 0; font-size: 13px }
+  li { padding-left: 38px }
+  li:before { left: 13px }
+  .mark { width: 27px; height: 27px; top: 19px }
+  strong { font-size: 16px }
+  time { font-size: 11px }
+  footer { padding-left: 0 }
+}

@@ -21,7 +21,7 @@ This is the inner loop's **verify** step. Unit tests, type checks, and lint are 
 ## Pipeline Position
 
 ```
-[implementation] → verify-gate → simplify-and-harden → self-improvement
+[implementation] → verify-gate → simplify-and-harden → PR proof when applicable → self-improvement
                    ↻ fix loop — on failure, hands diagnostics to self-healing
                    ↳ self-healing (diagnose → patch → verify → file HEAL); verify-gate re-checks
 ```
@@ -52,6 +52,8 @@ If no commands are discoverable, ask the user once and suggest they add a `## Ve
 ### Define acceptance evidence (irrefutable proof plan)
 
 Before running commands, translate each user acceptance criterion into **irrefutable end-to-end evidence** — an observation that would come out differently if the solution were broken. Unit tests and mocks support proof but do **not** satisfy it.
+
+Keep the names and wording from the intent frame. Without a frame, name outcomes from the request before running checks. For a PR that changes behavior, architecture or high-impact configuration, or when proof is requested, prepare the public `acceptance.json` mapping in `irrefutable-proof`'s `references/evidence.md` if installed. List all required scenarios, including controls. Do not derive the criteria from the tests that happened to pass.
 
 For every non-trivial or user-facing change, record the full identity chain:
 
@@ -113,8 +115,6 @@ Passing compile, unit tests, and lint is **not** enough to claim the solution wo
 
 A proxy or mocked test fails Phase 5 even when Phases 1–4 are green.
 
-When the user asks for PR proof artifacts or the repository uses them, hand the exact revision, run results, inspected media and gaps to `irrefutable-proof` if installed. It packages the evidence and explicit public decision trailers for reviewers. Generating a report never changes this gate's verdict or authorizes publication.
-
 ## Step 3: Fix Loop
 
 When a phase fails:
@@ -134,6 +134,10 @@ When a phase fails:
 - **Total budget:** The fix loop should not exceed 20% of the original implementation effort. If fixes are snowballing, stop and report.
 
 ## Step 4: Gate Signal
+
+For every gate result, including blocked runs, hand off the named outcomes, required checks, exact tested revision, attempts, inspected captures and outstanding gaps. Include sanitized observations for APIs and CLIs. Keep a bug's baseline revision and failure separate from the head result. If a check never ran, retain the criterion and name the gap.
+
+The pipeline renders local PR proof once after final verification. When running standalone, use `irrefutable-proof` directly for the PRs identified in Step 1, unless opted out. If unavailable, return the evidence and gaps inline. Packaging cannot change a gate result, bypass review or authorize publishing.
 
 When all phases pass:
 

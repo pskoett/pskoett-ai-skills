@@ -12,6 +12,7 @@ jobs:
     timeout-minutes: 30
     env:
       HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+      PR_PROOF_HEAD: ${{ github.event.pull_request.head.sha }}
       BASE_SHA: ${{ github.event.pull_request.base.sha }}
       NUMBER: ${{ github.event.pull_request.number }}
     steps:
@@ -34,6 +35,14 @@ jobs:
         run: node .github/pr-proof/collect-playwright.mjs "$RUNNER_TEMP/report.json" "$RUNNER_TEMP/results" "$RUNNER_TEMP/pr-proof"
 
       # Run any repository-specific Projections comparison here, writing into $RUNNER_TEMP/pr-proof.
+      - name: Include public criteria for this PR if configured
+        if: ${{ !cancelled() }}
+        run: |
+          criteria=".github/pr-proof/acceptance/$NUMBER.json"
+          if [[ -f "$criteria" && ! -L "$criteria" ]]; then
+            mkdir -p "$RUNNER_TEMP/pr-proof"
+            cp "$criteria" "$RUNNER_TEMP/pr-proof/acceptance.json"
+          fi
       - uses: actions/upload-artifact@v5
         if: ${{ !cancelled() }}
         with:

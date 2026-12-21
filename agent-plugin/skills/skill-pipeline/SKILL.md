@@ -58,8 +58,8 @@ Route task class to the right variant:
 | Task Class | Variant | Rationale |
 |------------|---------|-----------|
 | Trivial | None | No overhead needed |
-| Small | Standard (minimal) | Verify + S&H only (no Morpheus) |
-| Medium | Standard (partial) | Morpheus + intent + session context + verify + review |
+| Small | Standard (minimal) | Verify + S&H + applicable PR proof (no Morpheus) |
+| Medium | Standard (partial) | Morpheus + intent + session context + verify + review + applicable PR proof |
 | Large | Standard (full) | Full inner loop starting with Morpheus |
 | Long-running | Standard (full) | Morpheus first; context-surfing is critical |
 | Batch | Orchestrated standard | Umbrella Morpheus check + bounded work units with per-unit gates |
@@ -86,6 +86,7 @@ pre-flight-check (SessionStart hook — surfaces prior learnings + heals)
   →                Diagnoses, patches, verifies, files HEAL- entry. Resumes when verified.
   → verify-gate (compile + test + lint; fix loop if red — fix loop calls self-healing)
   → simplify-and-harden (one self-pass for non-trivial diffs, then independent review where applicable)
+  → irrefutable-proof (local PR reports from final evidence, including gaps)
   → self-improvement (on errors, corrections, S&H learning candidates, recurring heal handoffs)
 ```
 
@@ -102,6 +103,7 @@ pre-flight-check (SessionStart hook — surfaces prior learnings + heals)
 | verify-gate | - | Activate | Activate | Activate | Activate |
 | self-healing | On failure | On failure | On failure | On failure | On failure |
 | simplify-and-harden | - | If non-trivial | If non-trivial | If non-trivial | If non-trivial |
+| irrefutable-proof | On request | PR proof | PR proof | PR proof | PR proof |
 | self-improvement | On error only | On error only | On error/completion | On error/completion | On error/completion |
 
 `morpheus` runs before `intent-framed-agent` on Medium and larger tasks (never on
@@ -115,6 +117,12 @@ matches must not block implementation. On resume, reuse prior findings and
 retrieve only for a concrete new gap. This routing is agent-followed guidance,
 not a startup hook.
 
+### PR proof
+
+For PRs that change behavior (including small fixes), architecture or high-impact configuration, run `irrefutable-proof` locally by default. Skip trivial and docs-only work unless requested or required by repository policy. Respect an explicit opt-out. Route a direct request for existing reports or setup straight to that skill without starting implementation or another verification run.
+
+Carry named criteria from intent through `verify-gate`. After final verification, including review edits, package once per PR. Include blocked and partial results even if review cannot start. If the skill or PR identity is missing, return evidence and gaps inline. Never open a PR, install workflows or publish to satisfy this step.
+
 ### Orchestrated Batch Pipeline
 
 ```
@@ -126,6 +134,7 @@ morpheus (challenge umbrella scope/assumptions before slicing into units)
     ├─ each unit follows its appropriate standard-pipeline depth
     ├─ verify-gate per unit and on the combined result
     ├─ simplify-and-harden independent review loop on the combined result
+    ├─ PR proof for the final head of each PR, never a mix of unit revisions
     └─ for PR stacks: green CI → final automated PR review → human review if authorized
   → self-improvement
 ```

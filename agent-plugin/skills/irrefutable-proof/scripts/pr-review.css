@@ -81,7 +81,12 @@ footer { padding: 16px 0 0 48px }
 .proof details[open] { padding-bottom: 16px }
 .proof details > code { display: block; margin: -6px 0 14px }
 .proof p, figcaption { color: var(--muted); font-size: 13px; margin: 8px 0 0 }
+.criterion { display: grid; grid-template-columns: 82px 1fr; padding: 14px 0; border-bottom: 1px solid var(--line); color: var(--ink); font-weight: 550 }
+.criterion p { margin-top: 4px; font-weight: 400 }
+.criterion a { color: var(--violet); text-decoration-color: currentColor }
+.proof :target:not(h2) { outline: 2px solid var(--violet); outline-offset: 4px; scroll-margin-top: 16px }
 .proof .missing-note { color: var(--amber); padding: 12px; background: var(--wash); border-radius: 8px }
+.missing-note + nav, .missing-note + form { margin-top: 18px }
 .proof details img, .proof video { display: block; width: 100%; max-height: 65vh; object-fit: contain; background: var(--wash); border-radius: 10px; border: 1px solid var(--line) }
 .proof video { background: #081524 }
 .playback:has(img) video:not(.ready), .playback video.ready ~ * { display: none }

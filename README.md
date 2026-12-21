@@ -165,7 +165,7 @@ skills/
 | [skill-pipeline](skills/skill-pipeline/) | Classifies tasks and selects which skills to run and how much review each task needs |
 | [simplify-and-harden](skills/simplify-and-harden/) | Reviews completed work to simplify code, address security risks, add brief documentation, and re-run checks |
 | [verify-gate](skills/verify-gate/) | Runs compile, tests, lint, custom checks, and irrefutable end-to-end proof (with screenshots/recordings when visual) between implementation and quality review |
-| [irrefutable-proof](skills/irrefutable-proof/) | Packages an existing run as offline PR proof and a searchable decision timeline from explicit Git trailers. Includes optional [GitHub Actions templates](skills/irrefutable-proof/references/github.md). |
+| [irrefutable-proof](skills/irrefutable-proof/) | Links agreed outcomes to checks and media, and builds a searchable timeline from public Git trailers. Run `/irrefutable-proof setup` for a repository-specific proposal. |
 | [learning-aggregator](skills/learning-aggregator/) | Reads .learnings/ files across sessions, finds patterns, and ranks candidates for promotion into rules |
 | [pre-flight-check](skills/pre-flight-check/) | Checks relevant learnings, errors, and eval status before work begins |
 | [eval-creator](skills/eval-creator/) | Creates permanent eval cases from promoted learnings and runs regression checks |
@@ -200,6 +200,7 @@ Each skill addresses a different failure:
 | `intent-framed-agent` | Inner (detect) | Scope creep during execution |
 | `context-surfing` | Inner (detect + recover) | Errors caused by degraded context |
 | `verify-gate` | Inner (verify + recover) | Shipping code that passes unit tests or mocks without irrefutable end-to-end (and visual) proof that it works |
+| `irrefutable-proof` | Inner (PR review) | Losing the link between the original criteria, decisions and final evidence |
 | `self-healing` | Inner (recover) | Repeated failures with no verified fix saved for reuse |
 | `simplify-and-harden` | Inner (detect) | Shipping code without a quality or security review |
 | `self-improvement` | Bridge (capture) | Repeating the same mistakes |
@@ -214,7 +215,7 @@ Each skill addresses a different failure:
 ```
 [morpheus] → [plan-interview (explicit opt-in only)] → [initial intent frame] → [session-context]
   → [finalize approach] → [execution: intent monitoring + optional context-surfing]
-  → [verify-gate] → [simplify-and-harden] → [self-improvement]
+  → [verify-gate] → [simplify-and-harden] → [PR proof when applicable] → [self-improvement]
        ↳ on failure → [self-healing] → re-verify
 ```
 
@@ -232,7 +233,11 @@ Session-context is beta and uses available, authorized history tools. It searche
 
 For parallel feature builds, `control-session-orchestrator` reserves a clean integration worktree and publishes stacked draft PRs when authorized. Human review waits for local verification, clean independent review, green CI and a final automated PR review after CI passes.
 
-**Stage 5: Learning.** `self-improvement` automatically records recurring patterns from the session in `.learnings/`.
+**Stage 5: PR proof.** For behavior changes, bug fixes, architecture and high-impact configuration PRs, the pipeline asks `irrefutable-proof` to build local reports from the final run. `intent-framed-agent` names the outcomes and captures material decisions as they happen. `verify-gate` maps each outcome to [required checks and evidence](skills/irrefutable-proof/references/evidence.md). Reviewers can follow the links from each outcome or see why it remains unproven. The timeline uses only public Git metadata and explicit decision trailers.
+
+This is agent routing, not a Git hook. Trivial and docs-only changes skip reports by default. You can also request reports directly. Rendering needs no model. [GitHub Actions collection and publication](skills/irrefutable-proof/references/github.md) are separate opt-ins.
+
+**Stage 6: Learning.** `self-improvement` automatically records recurring patterns from the session in `.learnings/`.
 
 ### Outer loop lifecycle
 
@@ -264,6 +269,7 @@ For parallel feature builds, `control-session-orchestrator` reserves a clean int
 | Verification | Pass/fail/gaps signal + E2E and visual evidence | Emitted in session output |
 | Recovery | Verified heal entry + (lazy) artifacts | `.learnings/HEALS.md`, `.learnings/heals/<HEAL-ID>/` |
 | Review | Structured YAML summary | Appended to task output |
+| PR proof | Outcomes and decision timeline | Local `proof.html` and `decisions.html` |
 | Learning | Learning entries | `.learnings/LEARNINGS.md`, `ERRORS.md`, `FEATURE_REQUESTS.md` |
 | Aggregation | Gap report | Emitted by learning-aggregator |
 | Encoding | Updated rules | CLAUDE.md, AGENTS.md |

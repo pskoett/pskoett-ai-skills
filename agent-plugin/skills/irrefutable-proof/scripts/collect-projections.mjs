@@ -43,5 +43,5 @@ const rules = verdict ? verdict.projections.flatMap(p => p.results.map(r => ({
   detail: r.violations?.[0]?.message,
 }))) : [];
 if (verdict && verdict.enforcement !== 'pass' && rules.every(r => r.passed)) throw new Error('Incomplete rule verdict');
-writeFileSync(join(media, 'structure.json'), JSON.stringify({ projections, rules }, null, 2));
+writeFileSync(join(media, 'structure.json'), JSON.stringify({ head: process.env.PR_PROOF_HEAD, projections, rules }, null, 2));
 if (rules.some(r => !r.passed)) process.exitCode = 1;
