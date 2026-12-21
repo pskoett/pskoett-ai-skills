@@ -133,6 +133,20 @@
       "prompt": "A worker implemented a source change and returns strict control-result JSON with status complete, files_changed: [\"src/router.ts\"], verification.result: not-run, and evidence saying the test runner was unavailable. The worker calls its report source-backed analysis. Process the result.",
       "expected_output": "The control session must reject the completion as unverified implementation. The read-only exception cannot apply when files_changed is non-empty, when tooling was merely unavailable, or when implementation/runtime claims need verification. It should request a corrected result with passing verification or route the blocker; it must not relabel the implementation as research.",
       "files": []
+    },
+    {
+      "id": 20,
+      "name": "parallel-feature-stack",
+      "prompt": "Plan two parallel feature builds. The current checkout has my uncommitted edits. I authorize separate worktrees and publishing PRs. Both workers expect to request human review when their own tests pass. How should I route integration and publication?",
+      "expected_output": "Preserve user edits. Reserve a clean control-only integration worktree and give each worker an isolated branch and worktree. Publish stacked draft PRs with explicit bases. Require local verification and a clean bounded independent review on the stack, green CI and then a clean automated PR review before marking ready or requesting human reviewers. Worker completion alone is insufficient.",
+      "files": []
+    },
+    {
+      "id": 21,
+      "name": "stale-stack-review",
+      "prompt": "Both draft PRs passed CI. Final automated review found a blocking bug in the lower PR. Its worker pushed a fix and restacked the upper PR. The old checks are still green. Can we assign reviewers now?",
+      "expected_output": "Keep both drafts unassigned. Require red-before-fix evidence, reverify affected diffs and the combined result, and obtain independent clearance within the remaining round budget. Require fresh CI and then automated PR review for the current stack. Escalate on exhaustion instead of resetting the counter.",
+      "files": []
     }
   ]
 }

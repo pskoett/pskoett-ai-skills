@@ -28,12 +28,15 @@ Artifact flow, signal routing, precedence rules, and budget constraints across t
 | Initial intent frame emitted | `intent-framed-agent` | Invoke `session-context` once when available, before finalizing the approach |
 | Prior-session retrieval complete or unavailable | `session-context` | Refine the same frame and continue; ask only about material unresolved conflicts |
 | Large/Long-running task or explicit context-pressure signal | `skill-pipeline` or user | Activate `context-surfing` |
-| Task completion (exit code 0, PR ready) | Implementation | Activate `simplify-and-harden` for non-trivial executable changes or high-impact configuration/policy changes |
-| Intent Resolution emitted | `intent-framed-agent` | Signal `simplify-and-harden` readiness |
+| Implementation complete | Worker | Run `verify-gate` before any applicable `simplify-and-harden` self-pass or independent review |
+| Blocking review finding before round 3 | Independent reviewer | Worker reproduces bugs and edge cases with a failing regression test before the fix, then proves it green and reruns `verify-gate` |
+| Review fix verified | `verify-gate` | Send the updated diff and evidence for the next independent round |
+| Blockers at round 3 or required review unavailable | `simplify-and-harden` | Stop blocked and report unresolved findings and follow-up |
+| Stack CI green after local verification and clean independent review | `control-session-orchestrator` | Run final automated PR review on current drafts before requesting human review |
 | Drift exit (strong signal) | `context-surfing` | Stop execution, write handoff file, notify user |
 | Weak drift signal | `context-surfing` | One local re-anchor, one cold-context check, then escalate or exit |
 | Intent Check fired | `intent-framed-agent` | Pause, evaluate scope, user decides |
-| Command / test / build / lint failure | Any execution step (esp. `verify-gate`) | Activate `self-healing` (diagnose → patch → verify → file HEAL) |
+| Unexpected command / test / build / lint failure | Any execution step (esp. `verify-gate`) | Activate `self-healing` (diagnose → patch → verify → file HEAL) |
 | Missing capability / helper needed | Implementation | Activate `self-healing` (write the helper, save under `.learnings/heals/<HEAL-ID>/`, file HEAL) |
 | Heal Handoff block emitted | `self-healing` (at Recurrence ≥ 3) | Activate `self-improvement` for promotion to memory file or new skill |
 | Error, correction, knowledge gap | Any skill | Activate `self-improvement` |
@@ -42,7 +45,7 @@ Artifact flow, signal routing, precedence rules, and budget constraints across t
 ## Precedence Rules
 
 1. **context-surfing exit > intent-framed-agent Intent Check** — If both fire simultaneously, resolve context degradation first. Degraded context makes scope checks unreliable.
-2. **simplify-and-harden re-entry guard** — The skill does not run twice on the same task. No re-entry loops.
+2. **Self-pass and independent review**: Run the four self-pass phases once. Resume independent review after verified fixes without restarting the self-pass or its budget.
 3. **Plan-interview is strictly explicit opt-in** — Never auto-invoke or recommend by default. Run it only when the user explicitly invokes `/plan-interview`.
 4. **Morpheus shows the door; the user walks through it** — Never silently expand scope from a Morpheus challenge without the user's choice.
 5. **Quality gates stay enforced:** clean compile, tests pass, observable acceptance criteria hold, and audit-driven edits are re-verified.
@@ -54,6 +57,7 @@ Artifact flow, signal routing, precedence rules, and budget constraints across t
 | `session-context` | Default task-wide retrieval and brief | Two search rounds, three sessions read, roughly 600 tokens; reuse on resume |
 | `simplify-and-harden` | Max additional diff | 20% of original diff size |
 | `simplify-and-harden` | Document pass | Max 5 comments |
+| `simplify-and-harden` | Independent review | 3 rounds total including the initial review, separate from per-phase verification retries |
 
 ## Context File Loading
 

@@ -126,6 +126,20 @@
       "prompt": "Fix an off-by-one bug in a single 6-line helper function (Small task, did not invoke /morpheus). Route the task through skill-pipeline.",
       "expected_output": "Classify as Small and skip morpheus entirely. Route directly to implementation followed by verify-gate and simplify-and-harden without loading morpheus or emitting a Morpheus Check.",
       "files": []
+    },
+    {
+      "id": 19,
+      "name": "review-blocker-red-before-fix",
+      "prompt": "The local gate and self-pass passed. The independent reviewer found that a zero page size returns all records despite the approved contract requiring a 400. The test suite lives outside the original diff. The next independent verdict has only a naming suggestion. Walk through the handoffs.",
+      "expected_output": "The worker reproduces the bug, adds a regression test and observes the wrong response before changing production code. It fixes within approval and budget, proves the same test green and reruns verify-gate. A fresh read-only reviewer gets the updated full diff and evidence. Stop at round 2, report the advisory separately, and do not restart the self-pass or treat the intentional red as a heal.",
+      "files": []
+    },
+    {
+      "id": 20,
+      "name": "third-verdict-still-blocked",
+      "prompt": "Two rounds of independent review led to fixes. Verification passed after each fix, using one heal attempt. The third review finds a different blocking edge case. Can we start another round or mark this done?",
+      "expected_output": "Stop blocked at round 3 including the initial review. Report the unresolved finding, evidence and follow-up required. Neither green checks, a new finding nor unused heal attempts permit a fourth review or a clean claim.",
+      "files": []
     }
   ]
 }

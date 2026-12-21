@@ -155,12 +155,16 @@ returned exit 0, `Valid skill: .agents/skills/context-surfing`.
 This is a verified validation workaround, not restoration of the missing helper.
 No skill installation or skill-tester change was made.
 
+On 2026-12-21, `skills-ref validate` passed for all 22 canonical skills,
+18 portable skills and the managed `simplify-and-harden` copy.
+
 ### Metadata
 - Pattern-Key: validation.absent_local_skill_validator
-- Recurrence-Count: 1
+- Recurrence-Count: 2
 - First-Seen: 2026-10-18
-- Last-Seen: 2026-10-18
+- Last-Seen: 2026-12-21
 - Related Files: skills/skill-tester/scripts/run-tests.sh, README.md
+- See Also: https://ampcode.com/threads/T-01a298f4-871d-7659-abc8-a2524f86d10b
 
 ---
 
@@ -221,13 +225,18 @@ This proves the failure predates the thread, not that the check was fixed.
 Both runs skipped workflow compilation because `gh-aw` is absent. Independent
 `skills-ref validate` checks passed for all 21 canonical and 17 portable skills.
 
+On 2026-12-21, the CI skill suite exited 1 with identical output before
+and after the interactive review changes (baseline `f7d61da`). The strict
+permission check still rejects `self-healing-ci`. No CI skills changed.
+
 ### Metadata
 - Pattern-Key: validation.ci_skill_preexisting_permission_failure
-- Recurrence-Count: 1
+- Recurrence-Count: 2
 - First-Seen: 2026-10-25
-- Last-Seen: 2026-10-25
+- Last-Seen: 2026-12-21
 - Related Files: skills/skill-tester-ci/scripts/run-tests.sh, skills/self-healing-ci/references/workflow-example.md
 - See Also: https://ampcode.com/threads/T-01a1745a-d748-76f8-840f-3df0e1fe6be8
+- See Also: https://ampcode.com/threads/T-01a298f4-871d-7659-abc8-a2524f86d10b
 
 ---
 

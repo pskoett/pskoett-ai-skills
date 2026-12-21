@@ -227,6 +227,12 @@ Prefer separate sessions when workers may edit overlapping history, need differe
 long-running context. Prefer local subagents inside one session when the task is exploratory and does
 not need persistent branch state.
 
+#### Parallel feature builds
+
+Before dispatch, reserve a clean integration worktree at the agreed base revision for the control session alone. Check `git worktree list` and `git status --porcelain` in the intended checkout. If dirty, preserve the edits and use a separate clean worktree. If isolation is unavailable, serialize the builds.
+
+Give each worker its own feature branch and worktree. Record the base revision, paths, owners and stack order in the manifest. Tell workers to leave integration, publication and reviewer assignments to control. Keep feature edits and review fixes in the owning worktree.
+
 ### 4. Dispatch workers with complete prompts
 
 Respect the budget: **never dispatch while `in_flight >= max_concurrent_workers`** — queue the unit
@@ -362,9 +368,9 @@ silently — write why iteration ended (`open_followups` / `decisions`).
 
 Before declaring the mission done:
 
-- Run or delegate the agreed verification gate.
-- Review diffs or ask an independent reviewer session for high-signal findings.
 - Ensure worker outputs are integrated in the right branch/session.
+- Run or delegate the agreed verification gate.
+- For implementation batches, run the `simplify-and-harden` independent review loop on the verified combined diff. The owning worker must reproduce blocking bugs and edge cases with a failing regression test before fixing them. Re-integrate and re-verify before re-review. For other work, follow the agreed review scope.
 
 **Wave-join / completeness gate:** the mission is complete only when **every** manifest worker row is
 in a **terminal** state — `complete`, `failed`, or `dropped`. Non-terminal rows (`pending`,
@@ -378,7 +384,16 @@ unit in the final summary.
 it. After dispatching a wave, define the next checkpoint trigger — a follow-up turn, a status-table
 poll, or a user ping — and never leave a wave un-joined.
 
-For PR-bound work, keep the control session responsible for final PR readiness and review routing.
+#### Stacked draft PRs
+
+Worker completion alone cannot clear a parallel feature stack. Control owns PR readiness:
+
+1. Integrate in dependency order in the reserved worktree. Check for unexpected edits before each integration. Run `verify-gate` per feature and on the combined result. Require a clean independent verdict covering every layer and their interactions within 3 rounds, including the first review.
+2. With permission to publish, open stacked draft PRs without human reviewers. Target the agreed base with the first PR and the preceding feature branch with each subsequent PR. Check each diff contains only its layer. Without permission, keep the stack local.
+3. Wait for required CI to pass on every current PR head against its intended base. **After CI is green**, run a final automated, read-only PR review on each published diff. This is a separate check, not a substitute for local review. Record base and head revisions, local evidence, independent round and verdict, CI and final review results in the manifest.
+4. Keep the stack in draft and do not request or assign human reviewers until all checks pass and the final review has no blockers. Missing, skipped or stale evidence blocks handoff. Follow user authorization before marking ready or requesting review.
+
+If automated review finds a blocker, return it to the worker under the same regression-test-first rule. A fix or restack invalidates evidence for changed layers, their dependents and the combined result. Repeat affected checks in order, including post-CI review. Preserve the independent round count. If no round remains for a required re-review, report the blocker and keep the stack in draft.
 
 ## Safety rules
 

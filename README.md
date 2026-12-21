@@ -227,7 +227,9 @@ Session-context is beta and uses available, authorized history tools. It searche
 
 **Stage 3: Verification & E2E Proof.** `verify-gate` runs compile, tests, lint, custom checks, and Phase 5 irrefutable end-to-end proof through the real app, CLI, API, or browser (capturing and inspecting screenshots or recordings whenever visual). If a check fails, `self-healing` finds the cause, applies a fix, re-runs the failing operation, and records a `HEAL-` entry in `.learnings/HEALS.md`. Verify-gate then re-runs the checks, with up to 3 attempts per phase before abandoning. Work proceeds to quality review only when machine checks pass and end-to-end outcomes are proven (or any environment gap is explicitly reported).
 
-**Stage 4: Review.** `simplify-and-harden` reviews the completed work in four phases: simplify, harden, document, and re-verify.
+**Stage 4: Review.** `simplify-and-harden` runs one self-pass: simplify, harden, document and re-verify. When independent review applies, a fresh read-only reviewer checks the diff for up to 3 rounds. The worker reproduces blocking bugs with failing regression tests before fixing them, verifies the updated diff and sends it back for review. A clean verdict ends the loop early. Blockers at round 3 remain open.
+
+For parallel feature builds, `control-session-orchestrator` reserves a clean integration worktree and publishes stacked draft PRs when authorized. Human review waits for local verification, clean independent review, green CI and a final automated PR review after CI passes.
 
 **Stage 5: Learning.** `self-improvement` automatically records recurring patterns from the session in `.learnings/`.
 

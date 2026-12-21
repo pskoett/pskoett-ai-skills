@@ -82,10 +82,10 @@ pre-flight-check (SessionStart hook — surfaces prior learnings + heals)
   → finalize approach in the same intent frame
   → context-surfing (Large/Long-running or explicit high-context-pressure use; concurrent with intent monitoring)
   → [IMPLEMENTATION]
-  → self-healing  ← inner-loop recovery primitive; called whenever a command/test/build/external call fails or a helper is missing.
+  → self-healing  ← recover from unexpected failures or missing helpers.
   →                Diagnoses, patches, verifies, files HEAL- entry. Resumes when verified.
   → verify-gate (compile + test + lint; fix loop if red — fix loop calls self-healing)
-  → simplify-and-harden (post-completion, if non-trivial diff)
+  → simplify-and-harden (one self-pass for non-trivial diffs, then independent review where applicable)
   → self-improvement (on errors, corrections, S&H learning candidates, recurring heal handoffs)
 ```
 
@@ -124,11 +124,13 @@ morpheus (challenge umbrella scope/assumptions before slicing into units)
   → split the scope into bounded work units
   → control-session-orchestrator when persistent multi-session coordination is available
     ├─ each unit follows its appropriate standard-pipeline depth
-    ├─ verify-gate after each implementation unit
-    ├─ independent simplify, harden, and spec auditors review the combined result
-    └─ verify-gate after audit-driven fixes
+    ├─ verify-gate per unit and on the combined result
+    ├─ simplify-and-harden independent review loop on the combined result
+    └─ for PR stacks: green CI → final automated PR review → human review if authorized
   → self-improvement
 ```
+
+For parallel feature builds, follow `control-session-orchestrator` from setup through PR readiness. Reserve a clean integration worktree for control and isolate each worker on its own branch and worktree. When authorized to publish, open stacked draft PRs. Keep them draft and unassigned until local verification, clean independent review within 3 rounds, required CI and a final automated PR review after green CI all pass for the current stack.
 
 If persistent orchestration is unavailable, process the same bounded units
 sequentially. Do not weaken verification, approval, or independent-review gates
@@ -229,10 +231,13 @@ Do not add a blanket frame-confirmation gate or require an interview. Ask if the
 findings expose a material conflict; otherwise proceed to implementation.
 
 ### Failure mid-implementation
-A command, test, build, lint, or external call fails before verify-gate even runs (or any other mid-task gap appears — missing helper, env drift, API change). Route into `self-healing`: diagnose, patch, verify, file the HEAL entry. Resume execution from the working state. Most heals are recurrences — `self-healing` searches `HEALS.md` by Pattern-Key first.
+For unexpected failures before `verify-gate` or other gaps (missing helper, environment drift, API change), route into `self-healing`: diagnose, patch, verify, file the HEAL entry. Resume execution from the working state. Most heals are recurrences — `self-healing` searches `HEALS.md` by Pattern-Key first.
 
 ### Implementation Complete
-Activate `verify-gate` to run compile, tests, lint, custom checks, and Phase 5 irrefutable end-to-end proof (including inspected screenshots/recordings when visual). If any fail, route into `self-healing` for the diagnosis/patch/verify loop (up to 3 attempts per phase). After each heal, verify-gate re-runs the checks. Once checks and E2E proof pass (or any environment gap is explicitly recorded) and the diff meets the non-trivial threshold (see `references/classification-rules.md`), activate `simplify-and-harden`. If the diff is trivial, signal completion directly after verify-gate passes.
+Run `verify-gate` through Phase 5 end-to-end proof. Route unexpected failures to `self-healing` (default 3 attempts per phase) and recheck. Report any unproven outcome as a gap. After a pass, run the `simplify-and-harden` self-pass for non-trivial diffs (see `references/classification-rules.md`). Apply required independent gates regardless of self-pass eligibility.
+
+### Independent review findings
+Follow the `simplify-and-harden` loop for up to 3 independent rounds including the first review. Stop on a clean verdict. For blocking bugs or edge cases, the worker reproduces the failure and adds a failing regression test before fixing it. Confirm the test turns green, rerun `verify-gate`, then send the updated diff for fresh read-only review. An intentional failing regression test is evidence, not a heal trigger. If round 3 still has blockers or a required gate cannot run, report the blockers and follow-up instead of signaling completion.
 
 ### Drift Detected
 If `context-surfing` fires a drift exit, stop execution. Write handoff file. If the task was classified below Large, consider re-classifying upward for the next session.

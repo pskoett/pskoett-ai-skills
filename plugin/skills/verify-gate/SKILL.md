@@ -145,7 +145,7 @@ When all phases pass:
 - E2E Proof & Outcome acceptance: passed — [level proven: real stack / E2E suite / real CLI; decisive output and control case]
 - Visual evidence: [inspected screenshots and/or recordings embedded or linked for each affected state, or N/A if non-visual]
 
-Ready for simplify-and-harden.
+Ready for simplify-and-harden (resume the next independent round after a review fix).
 ```
 
 When machine checks pass but E2E/visual proof has an environment gap:
@@ -190,9 +190,11 @@ verify-gate should run at every pipeline depth except Trivial:
 | Large | Full pipeline starting with `morpheus`, with `verify-gate` (including E2E proof) before quality pass |
 
 ### Independent audit agents
-After fixes prompted by simplify, harden, spec, or code-review agents, rerun
-verify-gate. An auditor's report is review evidence, not proof that the modified
-code still compiles or passes tests.
+For a blocking bug or edge case, the worker must reproduce it and watch a new regression test fail for the reported reason before fixing it. That expected failure is evidence collected before the gate, not a `self-healing` attempt.
+
+After review fixes, confirm the same test passes and rerun `verify-gate` on the updated diff. Return fresh evidence to `simplify-and-harden` for independent re-review only on `PASSED`. Report failures or gaps as blocked. Verification cannot clear a review finding by itself.
+
+The 3 independent review rounds include the first verdict. The per-phase fix limit and `--fix-limit` neither consume nor extend those rounds. If round 3 still has blockers, report them and stop.
 
 ### self-healing
 On any failure during the verify run, hand the diagnostics to `self-healing` (don't just retry the same command). Self-healing runs the diagnose → patch → verify loop, files a `HEAL-` entry to `.learnings/HEALS.md`, and returns control. Verify-gate then re-runs the checks. Up to 3 heal attempts per phase before abandoning.

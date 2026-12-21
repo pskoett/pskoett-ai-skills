@@ -42,7 +42,7 @@ Full pipeline (Large/Long-running):
 
 5. **Heal on failure (inner-loop recovery)** — Any time a command, test, build, lint, missing helper, environment drift, or external service issue blocks progress, route into `self-healing`. The loop: diagnose root cause, write/apply the patch (artifacts under `.learnings/heals/<HEAL-ID>/` only if files are generated), verify by re-running the failing operation, file the verified `HEAL-` entry to `.learnings/HEALS.md`. Most heals are recurrences — search `HEALS.md` by `Pattern-Key` first. At Recurrence ≥ 3 across distinct tasks, append a `Handoff` block to flag the entry for promotion via self-improvement.
 
-6. **Review** — On task completion, `simplify-and-harden` runs four phases:
+6. **Review**: After `verify-gate` passes, `simplify-and-harden` runs one self-pass in four phases:
    - Simplify (clarity, dead code, naming, control flow)
    - Harden (validation, injection vectors, auth, secrets)
    - Document (max 5 comments on non-obvious decisions)
@@ -50,6 +50,8 @@ Full pipeline (Large/Long-running):
    - Only provably behavior-preserving fixes auto-apply; observable or uncertain
      behavior, policy, permission, deployment, and security changes require
      human approval.
+
+   Where independent review applies, follow the `simplify-and-harden` review loop. Count the first verdict as round 1. Stop on a clean verdict or report unresolved blockers after round 3. Before fixing a blocking bug or edge case, reproduce it with a failing regression test. Prove the test passes and rerun `verify-gate` before submitting the updated diff for fresh review.
 
 7. **Learn** — `self-improvement` ingests `learning_loop.candidates` from S&H plus `Handoff` blocks from recurring heals. Logs entries with `pattern_key`. Promotes recurring patterns (>= 3 occurrences, >= 2 tasks, 30 days) to project memory.
 
@@ -84,15 +86,15 @@ For breadth work (Batch tasks: multiple features, issue triage, batch hardening)
 
 2. **Plan (explicit opt-in only)** — If a plan already exists, derive bounded units from it. Do not recommend or auto-invoke `/plan-interview`; run it only when the user explicitly invokes it.
 
-3. **Choose execution mode** — Use `control-session-orchestrator` when persistent multi-session coordination is available and useful. Otherwise process units sequentially.
+3. **Choose execution mode**: Use `control-session-orchestrator` for parallel feature builds. Reserve a clean integration worktree for control and a separate worktree and branch per worker. Otherwise process units sequentially.
 
 4. **Implement** — Each unit follows the appropriate standard-pipeline depth and preserves umbrella constraints. Share relevant session-context findings within the permitted audience; workers search only for unit-specific gaps rather than duplicating the umbrella search. Do not let workers approve their own behavior-changing refactors.
 
 5. **Verify** — Run `verify-gate` for each completed unit and again on the combined result.
 
-6. **Audit** — Use a general-purpose read-only subagent to review the combined result for complexity, security, and completeness against the plan/spec. Follow the on-demand independent review brief in `simplify-and-harden`, including its checklists and finding format. One reviewer can cover all three dimensions; split only when scope or risk justifies it. Reviewers report findings; implementation workers do not self-approve them. If independent execution is unavailable, report the missing review gate rather than treating self-review as equivalent.
+6. **Audit**: Run the independent loop above on the combined result for complexity, security and spec compliance. Workers fix findings in their own branches. Verify the affected units and integration before re-review. If independent review is unavailable, report the missing gate. Workers cannot self-approve.
 
-7. **Process findings** — Categorize by severity and impact. Behavior, API, policy, permission, or security changes require the same human consent as the standard pipeline. Apply approved fixes and rerun `verify-gate`.
+7. **Route PRs**: When authorized, publish parallel features as stacked draft PRs per `control-session-orchestrator`. Require local verification, clean independent review, green CI and then a clean automated PR review on the current stack before requesting human review. Recheck affected layers after a fix or restack without resetting the review budget.
 
 8. **Learn** — Emit normal `simplify-and-harden` learning candidates for `self-improvement`.
 

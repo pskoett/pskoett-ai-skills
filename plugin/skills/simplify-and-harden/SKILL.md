@@ -1,6 +1,6 @@
 ---
 name: simplify-and-harden
-description: Post-completion self-review for coding agents that runs simplify, harden, re-verification, and micro-documentation passes on non-trivial code or high-impact configuration changes. Use when a task is complete in a general agent session and you want a bounded quality and security sweep before signaling done. For CI pipeline execution, use simplify-and-harden-ci.
+description: Reviews non-trivial code or high-impact configuration after implementation. Runs one simplify, harden, document and re-verify pass, then coordinates up to 3 rounds of independent review when needed. Use before signaling done or when handling blocking review findings. For CI pipeline execution, use simplify-and-harden-ci.
 ---
 
 # Agent Skill: Simplify & Harden
@@ -28,21 +28,13 @@ npx skills add pskoett/pskoett-skills/skills/simplify-and-harden-ci
 
 When a coding agent completes a task, it holds peak contextual understanding of the problem, the solution, and the tradeoffs it made along the way. Simplify & Harden uses that context for a bounded quality and security sweep of the diff before moving on: catch obvious bugs, confusing logic, brittle assumptions, and missed hardening gaps without expanding scope or rewriting the solution.
 
-## Best Use with Independent Review
+## Independent review
 
-This skill is a post-completion self-pass and does not replace an independent review pass.
+Run the four self-review passes once when the trigger conditions below apply. After verification passes, use independent review for larger or risky changes, when requested, and wherever the pipeline requires it. A self-pass cannot clear an independent review gate.
 
-Recommended flow:
-1. Implement the task.
-2. Run Simplify & Harden to clean, harden, and document non-obvious decisions.
-3. Run an independent review pass for severity-ordered findings.
-4. Merge only after both passes are addressed.
+### Reviewer brief
 
-If the two disagree, treat the independent review findings as the external gate and either fix or explicitly waive findings.
-
-### On-demand independent review
-
-For larger or risky changes, use a general-purpose subagent with fresh context.
+Start each round with a general-purpose read-only subagent in fresh context.
 No named agent preset is required. Give it the changed-file list, diff, approved
 plan or acceptance criteria, and relevant verification evidence. Ask it to read
 the scoped code directly and report findings without editing files. Restrict
@@ -61,18 +53,26 @@ specific fix. Keep out-of-scope observations separate and explicitly report
 when there are no in-scope findings. The reviewer reports; the implementing
 agent handles fixes under the existing approval and re-verification rules.
 
-One reviewer can cover all relevant dimensions. Split reviews only when scope
-or risk justifies it, not automatically into three agents. If independent
-review is unavailable, report that limitation; a self-pass is not a substitute
-for an independent merge gate.
+Ask the reviewer to separate blockers from advisories. One reviewer can cover all dimensions. If risk warrants multiple reviewers, collect their verdicts on the same diff as one round.
+
+### Review, fix, re-review (3 rounds maximum)
+
+Count the initial independent review as round 1. Track the round and reviewed revision across fixes and handoffs. Do not restart the self-pass or reset the count for new findings, verification retries or a changed diff.
+
+1. **Review.** Stop at the first verdict with no blockers. Report advisories separately. If round 3 still has blockers, stop blocked. Do not start a fourth round or claim completion.
+2. **Reproduce before fixing.** For each blocking bug or edge case, the implementing worker reproduces it on the reviewed revision, adds a regression test and runs it before changing the implementation. Confirm the test fails for the reported reason. This expected failure is evidence, not a `self-healing` trigger. If the worker cannot demonstrate the failure, stop and report the unresolved finding.
+3. **Fix and verify.** The worker makes the smallest permitted fix for each blocker under the approval and budget rules below. Run the same regression test unchanged and show it passes. Rerun `verify-gate` on the updated result, including applicable end-to-end checks.
+4. **Re-review.** Only after verification passes, send the full updated diff, prior findings and fresh evidence (including failing and passing test results) for the next independent round. Ask the reviewer to check both prior blockers and new regressions.
+
+If review is unavailable, approval is missing, the budget runs out or verification is incomplete, stop and report the open gate. Record explicit human waivers separately. A waiver is not a clean verdict.
 
 ## Trigger Conditions
 
-Run this pass once when all of the following are true:
+Run the self-pass when all of the following are true:
 
 - The primary coding task is complete
 - The diff contains a non-trivial code or high-impact configuration change (below)
-- The skill has not already run on this task (no re-entry loops)
+- The self-pass has not already run on this task
 - The user did not skip it (`--no-review` or equivalent)
 
 **Non-trivial change definition**
@@ -93,14 +93,11 @@ generated-only, or tests-only diffs.
 
 ## Scope Constraints
 
-**Scope lock:** Only touch files modified in this task. Do not refactor adjacent
-unmodified code, pursue "while I'm here" cleanups, introduce new dependencies,
-or make speculative fixes elsewhere. Flag out-of-scope concerns in the summary
-instead.
+**Scope lock:** Only touch files modified in this task, except for the regression test needed to prove a blocking finding. Test skip patterns apply to self-review cleanup only. Do not refactor adjacent code, introduce new dependencies or make speculative fixes elsewhere. Flag out-of-scope concerns in the summary instead.
 
 **Diff budget:**
 
-- Keep additional edits within 20% of the original diff size (measured in lines changed).
+- Keep additional edits across the self-pass and all review rounds, including regression tests, within 20% of the original diff size (measured in lines changed).
 - If additional edits would exceed that limit, stop editing and report remaining findings with `budget_exceeded: true`.
 - Do not enforce a wall-clock timeout unless the harness actually exposes elapsed time to the agent.
 
@@ -192,6 +189,10 @@ simplify_and_harden:
     - { file: "src/api/handler.ts", line: 62, pass: "harden", type: "input_validation", severity: "high", approval: "auto", description: "Added bounds check on pageSize" }
   flagged:
     - { file: "src/api/handler.ts", line: 12, pass: "harden", severity: "critical", type: "authorization", description: "/admin/export lacks role check" }
+  independent_review:
+    rounds: 3
+    verdict: "blocked"  # clean | blocked | unavailable
+    blockers: ["/admin/export lacks role check"]
   verification:
     command: "npm test -- src/api/handler.test.ts"
     result: "pass"  # pass | fail | not-run
@@ -202,7 +203,7 @@ simplify_and_harden:
   review_followup_required: true
 ```
 
-Set `review_followup_required` to `true` when any unresolved finding remains (critical/advisory flags, skipped refactor proposals), when `budget_exceeded` is `true`, or when verification is not `pass`. Set it to `false` only when no follow-up is required.
+Report the round count, verdict, remaining blockers with evidence and next action. Set `review_followup_required` to `true` for a blocked or missing required review, unresolved findings (including advisories and skipped proposals), an exceeded budget or verification other than `pass`. Set it to `false` only when no follow-up is required.
 
 ## Self-Improvement Integration (Learning Loop)
 
@@ -212,10 +213,10 @@ Feed recurring quality/security findings into `self-improvement` using stable `p
 
 This skill is for interactive coding sessions where a human can approve refactors in-line. For CI pipelines and headless automation, use `simplify-and-harden-ci`.
 
-Agent-specific copy-paste snippets live in `references/agent-context-snippets.md`; load only the snippet for your active agent.
+For copy-paste instructions, load the active agent's self-pass snippet and the shared independent review block in `references/agent-context-snippets.md`.
 
 Core invariants for any integration:
-1. **Scope lock** -- only files modified in the current task.
+1. **Scope lock** -- task files plus required blocker regression tests.
 2. **Diff budget** -- at most 20% additional diff.
 3. **Simplify-first posture** -- behavior-preserving cleanup is the default; structural refactoring needs human approval.
 4. **Post-edit verification** -- rerun applicable checks after any review edit.

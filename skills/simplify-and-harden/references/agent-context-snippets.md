@@ -1,7 +1,6 @@
 # Agent Context Snippets
 
-Use these snippets to wire Simplify & Harden into your active agent context file.
-Pick one snippet per agent to avoid unnecessary prompt bloat.
+Use one self-pass snippet for your active agent. Append the shared independent review block when using an independent gate.
 These snippets are for interactive coding sessions.
 For headless/CI execution, use `simplify-and-harden-ci`.
 
@@ -13,6 +12,7 @@ For headless/CI execution, use `simplify-and-harden-ci`.
 - [.cursorrules / .cursor/rules (Cursor)](#cursorrules--cursorrules-cursor)
 - [.windsurfrules (Windsurf)](#windsurfrules-windsurf)
 - [OpenClaw (AGENTS.md / CLAUDE.md)](#openclaw-agentsmd--claudemd)
+- [Independent review](#independent-review)
 - [Adapting for Other Agents](#adapting-for-other-agents)
 
 ### AGENTS.md (Generic / Multi-agent)
@@ -256,13 +256,19 @@ operations/admin tasks, or other non-coding requests.
 OpenClaw repos commonly keep `CLAUDE.md` symlinked to `AGENTS.md`. If so,
 update `AGENTS.md` once and keep the symlink in place.
 
+### Independent review
+
+```markdown
+After the self-pass, follow the `simplify-and-harden` independent review loop. Use a fresh read-only reviewer for up to 3 rounds including the first verdict. Stop on a clean pass. For a blocking bug or edge case, reproduce it and watch a new regression test fail before fixing it. Only that test may extend the self-pass file scope. Keep the original approval rules and total budget. Prove the test passes, rerun `verify-gate` and send the updated diff for re-review. Report missing gates or blockers remaining at round 3 instead of claiming completion.
+```
+
 ### Adapting for Other Agents
 
 The pattern is the same regardless of agent. Drop the relevant block into
 whatever file your agent reads for behavioral instructions. The key invariants
 that must be preserved:
 
-1. **Scope lock** -- only files modified in the current task
+1. **Scope lock** -- task files plus required blocker regression tests
 2. **Budget cap** -- 20% max additional diff
 3. **Simplify-first posture** -- cleanup is the default, refactoring is the exception
 4. **Refactor stop hook** -- structural changes always require human approval
