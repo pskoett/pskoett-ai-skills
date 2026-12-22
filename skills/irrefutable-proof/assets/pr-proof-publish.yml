@@ -52,6 +52,7 @@ jobs:
             "$GITHUB_REPOSITORY" "$NUMBER" "$HEAD_SHA" "$base"
           current=$(gh api "$pr" --jq 'select(.state == "open") | .head.sha')
           if [[ "$current" != "$HEAD_SHA" ]]; then exit 0; fi
+          # These artifacts are the entire PR update. Do not repeat the evidence in comments.
           for pair in 'proof:PR%20proof' 'decisions:Decision%20timeline'; do
             gh api --silent -X PUT "$pr/artifacts/${pair#*:}" -f type=embedded_html \
               -f "commit_oid=$HEAD_SHA" -F "body=@$RUNNER_TEMP/review/${pair%:*}.html"

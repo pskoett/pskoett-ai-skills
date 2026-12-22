@@ -7,6 +7,8 @@ description: Checks completion evidence for committed coding tasks with or witho
 
 Package the final `verify-gate` evidence locally, even for blocked or partial runs. For standalone requests reuse existing evidence. A successful render says only that the reports were written. Never invoke the gate recursively or publish by default.
 
+When PR artifacts already contain the evidence, do not create or update a PR comment to repeat it. This includes summaries, screenshots, recordings and link-only announcements. On a rerun, update the artifacts in place.
+
 In Copilot chat or another host, ask: "Use irrefutable-proof to package the evidence for this PR locally. Show me which decisions lack a reason."
 
 ## Local completion
@@ -42,7 +44,7 @@ For `/irrefutable-proof setup` or "How would PR proof fit this repo?", inspect a
 node "$SKILL/scripts/pr-proof.mjs" ./media ./review owner/repo 42 "$(git rev-parse HEAD)" origin/main
 ```
 
-4. Open `review/proof.html`. Compare every outcome to the agreed criteria, follow evidence links and check attempts, media and gaps against the run. Open `review/decisions.html` and search for a known commit, reason or changed file. Use **Missing rationale** to find gaps. If scripts are blocked, expand rows and use Find in page. Check for private data before sharing. Return both files with the run link, originals and any coverage limits. For opt-in publishing, read [GitHub Actions](references/github.md).
+4. Open `review/proof.html`. Compare every outcome to the agreed criteria, follow evidence links and check attempts, media and gaps against the run. Open `review/decisions.html` and search for a known commit, reason or changed file. Use **Missing rationale** to find gaps. If scripts are blocked, expand rows and use Find in page. Check for private data before sharing. Return the reports, run link, originals and coverage limits to the requester in chat. For opt-in publishing, read [GitHub Actions](references/github.md).
 
 ## Record only public decisions
 

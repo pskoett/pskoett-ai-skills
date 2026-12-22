@@ -343,3 +343,25 @@ Count distinct filenames per run for the media inventory. Keep per-scenario chec
 - Recurrence-Count: 1
 - First-Seen: 2026-12-21
 - Last-Seen: 2026-12-21
+
+---
+
+## [HEAL-20261222-001] replay-proof-from-partial-history
+
+**Logged**: 2026-12-22T08:21:27Z
+**Status**: verified
+**Trigger**: tool-failure
+**Area**: tests
+**Priority**: low
+
+### Failure and Diagnosis
+The offline PR publisher replay exited 1. Its local Git server ignored the blob filter and could not serve missing objects from a partial clone. The replay also expected a missing-rationale filter even though both commits supplied reasons.
+
+### Fix and Verification
+Set `uploadpack.allowFilter=true` on the disposable bare server copy and compare the timeline with the actual public trailers. Replaying the template with PMX PR 37 evidence exited 0. Initial publication and rerun each made two artifact PUTs and zero comment calls. A stale head made no writes.
+
+### Metadata
+- Pattern-Key: tests.partial_clone_proof_replay
+- Recurrence-Count: 1
+- First-Seen: 2026-12-22
+- Last-Seen: 2026-12-22
