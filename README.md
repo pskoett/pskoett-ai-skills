@@ -4,7 +4,7 @@ A collection of skills and a two-loop workflow for AI coding agents. The skills 
 
 ## Philosophy
 
-Models are now capable enough that writing code is the limit is how a task gets framed before work starts, and how loosely the result gets verified and prooved. Both humans and agents carry habits from weaker tools: patching symptoms instead of root causes, splitting cohesive work into artificial phases, treating green unit tests as proof, and repeating the same setup mistakes across sessions.
+Models are now capable enough that writing code is rarely the bottleneck. More often, the limit is how a task gets framed before work starts, and how loosely the result gets verified and proven. Both humans and agents carry habits from weaker tools: patching symptoms instead of root causes, splitting cohesive work into artificial phases, treating green unit tests as proof, and repeating the same setup mistakes across sessions.
 
 On Medium and larger tasks, `morpheus` runs before scope locks in. It questions inherited assumptions and timid framing from first principles, then shows a stronger alternative and lets you decide whether to take it, keep the original ask, or pick a hybrid. Trivial and Small tasks skip it unless you invoke `/morpheus` directly.
 
@@ -369,14 +369,6 @@ python3 scripts/validate-plugin.py
 uv run --with jsonschema==4.25.1 --with PyYAML==6.0.3 \
   python3 scripts/validate-agent-plugin.py
 ```
-
-The Copilot validator resolves the marketplace's `source`, uses that root's manifest and declared resources, and materializes repository-local resource symlinks into a temporary artifact. It tests packaged files (and any declared plugin hook assets), not Copilot installation or runtime hook dispatch. The portable validator also detects native registration and managed `.agents` drift.
-
-Isolated Mac checks on 2026-10-18 verified local installation and discovery of all 17 skills with Claude Code 2.1.280, Copilot CLI 1.0.99-2, and Codex 0.160.1. Claude's strict manifest validation passed and listed six agents. Copilot's direct local installation materialized all shared symlink resources, with all 59 installed files matching source bytes and modes; its local marketplace instead loaded the source in place. Codex registered seven hook entries without diagnostics, all untrusted. Actual hook dispatch, Copilot/Codex runtime agent registration, and remote Git marketplace copying remain unverified. These are version-specific checks, not a cross-client runtime guarantee.
-
-Those installation checks predate removal of the named agent presets in 2.8.0 and do not verify the new package in a live client.
-
-Package layout references: [Claude manifest paths](https://code.claude.com/docs/en/plugins/manifest-reference#path-rules), [Copilot marketplace sources and component paths](https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-plugin-reference), [Codex packaging](https://developers.openai.com/plugins/build/plugins), and [Amp's separate TypeScript plugin API](https://ampcode.com/docs/plugin-api).
 
 The portable validator uses local copies of the published 1.0.0 schemas in `schemas/agent-plugins/1.0.0/`. When changing skill metadata, also validate the generated skill with the Agent Skills reference CLI:
 
