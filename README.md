@@ -4,7 +4,7 @@ A collection of skills and a two-loop workflow for AI coding agents. The skills 
 
 ## Philosophy
 
-These skills focus on two things: framing the task well before work starts, and proving the result before it ships. Both humans and agents carry habits from weaker tools: patching symptoms instead of root causes, splitting cohesive work into artificial phases, treating green unit tests as proof, and repeating the same setup mistakes across sessions.
+These skills focus on three things: framing the task well before work starts, proving the result before it ships, and improving the overall setup over time. Both humans and agents carry habits from weaker tools: patching symptoms instead of root causes, splitting cohesive work into artificial phases, treating green unit tests as proof, and repeating the same setup mistakes across sessions.
 
 On Medium and larger tasks, `morpheus` runs before scope locks in. It questions inherited assumptions and timid framing from first principles, then shows a stronger alternative and lets you decide whether to take it, keep the original ask, or pick a hybrid. Trivial and Small tasks skip it unless you invoke `/morpheus` directly.
 
